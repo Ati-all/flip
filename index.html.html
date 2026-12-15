@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIP</title>
+<style>
+:root{--bg:#101522;--panel:#1b2435;--line:#344158;--text:#eef3ff;--muted:#aab6ca;--primary:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f8;color:#202938;font-family:system-ui,"Malgun Gothic",sans-serif;min-height:100vh}
+header{text-align:center;padding:24px 12px 14px}
+h1{font-size:38px;letter-spacing:7px;margin:0;font-weight:850;color:#172033}
+header p{margin:5px;color:#718096}
+main{max-width:1050px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(300px,640px) minmax(250px,1fr);gap:16px;align-items:start}
+.panel{background:#fff;border:1px solid #e1e6ed;border-radius:12px;padding:15px;box-shadow:0 4px 16px #1720330a}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.turn{font-weight:800;font-size:18px}
+.counts{color:var(--muted);font-size:14px}
+.board-wrap{width:100%}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border:1px solid #d7dde6;border-radius:4px;overflow:hidden;gap:0;max-width:100%;margin:0 auto}
+.cell{border:0;border-radius:0;min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;background:#f0f2f5;cursor:pointer;padding:0;touch-action:manipulation}
+.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#dfe4ea}
+.cell.selected{outline:3px solid #e5a900;outline-offset:-3px;z-index:2}
+.cell.legal:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#299b63;box-shadow:0 0 0 2px #ffffff}
+.cell.capture:after{content:"";position:absolute;inset:4px;border:3px solid #d99a00;border-radius:4px}
+.piece{width:76%;height:76%;aspect-ratio:1;border-radius:50%;display:block;border:0;box-shadow:none;z-index:1}
+.blue.front{background:#2878d0}
+.blue.back{background:#fff;border:1px solid #b9c2ce}
+.red.front{background:#d94343}
+.red.back{background:#20242b}
+.side h2{font-size:17px;margin:0 0 8px}
+.side p{color:var(--muted);line-height:1.5;font-size:14px}
+.actions,.mode-buttons{display:grid;gap:9px;margin:14px 0}
+button.action,button.mode{background:#f1f4f8;color:#263449;border:1px solid #d8e0e9;border-radius:8px;padding:11px 12px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.action.primary,button.mode.active{background:var(--primary);color:white;border-color:var(--primary)}
+button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.legend div{background:#121a29;color:#fff;border-radius:10px;padding:9px;font-size:13px}
+#log{height:160px;overflow:auto;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:13px;color:#526071;line-height:1.6}
+#message{min-height:44px;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:14px;color:#344054}
+.subnote{font-size:12px;color:#7b8797;margin-top:-6px}
+#modeInfo{font-size:13px;color:#64748b;margin-top:4px}
+@media(max-width:760px){
+  main{grid-template-columns:1fr;padding:10px;gap:12px}
+  .side{order:2}
+  h1{font-size:30px;letter-spacing:4px}
+  .panel{padding:10px}
+  .actions,.mode-buttons{grid-template-columns:1fr 1fr}
+  .actions button:first-child,.actions button:last-child,.mode-buttons button:first-child{grid-column:span 2}
+  .turn{font-size:16px}
+  .counts{font-size:13px}
+  #message{font-size:13px}
+}
+@media(max-width:440px){
+  header{padding:16px 10px 10px}
+  h1{font-size:26px;letter-spacing:3px}
+  .actions,.mode-buttons,.legend{grid-template-columns:1fr}
+  .actions button:first-child,.actions button:last-child,.mode-buttons button:first-child{grid-column:span 1}
+  button.action,button.mode{padding:12px 10px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><h1>FLIP</h1><p>한 수로 뒤집고, 움직이고, 상대의 모든 말을 제거하라.</p></header>
+<main>
+<section class="panel">
+ <div class="status"><div class="turn" id="turn">파랑의 차례</div><div class="counts" id="counts">파랑 16 · 빨강 16</div></div>
+ <div class="board-wrap"><div class="board" id="board" aria-label="8 곱하기 8 게임판"></div></div>
+</section>
+<aside class="panel side">
+ <h2>게임 진행</h2><div id="message">파랑 말 하나를 선택하세요. 초록 점은 이동할 수 있는 칸입니다.</div>
+ <div class="actions">
+  <button class="action primary" id="flip" disabled>선택한 말 플립하기</button>
+  <button class="action" id="cancel">선택 취소</button>
+  <button class="action" id="restart">새 게임</button>
+ </div>
+ 
+ <h2>대전 모드</h2>
+ <div class="mode-buttons">
+  <button class="mode active" data-mode="pvp">2인 대전</button>
+  <button class="mode" data-mode="easy">AI 대전 · 쉬움</button>
+  <button class="mode" data-mode="medium">AI 대전 · 보통</button>
+  <button class="mode" data-mode="hard">AI 대전 · 어려움</button>
+ </div>
+ <div id="modeInfo">현재 모드: 2인 대전</div>
+ <div class="subnote">AI 대전에서는 파랑이 사람, 빨강이 AI입니다.</div>
+ 
+ <h2 style="margin-top:16px">FLIP 규칙</h2>
+ <p><b>앞면</b>은 직선(상하좌우)으로 최대 2칸, <b>뒷면</b>은 대각선으로 최대 2칸 이동합니다. 중간에 말이 있으면 통과할 수 없습니다.</p>
+ <p>상대 말이 이동 가능한 칸에 있으면 잡을 수 있습니다. 이동 또는 플립이 한 수이며, 한 수를 마치면 턴이 바뀝니다.</p>
+ <p>파랑 앞면=파랑 / 뒷면=하양 · 빨강 앞면=빨강 / 뒷면=검정. 각 팀은 앞줄 8개 앞면, 뒷줄 8개 뒷면으로 시작합니다.</p>
+ <p>말이 1개만 남은 팀은 <b>NON FLIP</b> 상태로 플립할 수 없습니다. 이 상태에서 상대가 다음 한 수에 마지막 말을 반드시 잡을 수 있으면 <b>FLIP MATE</b>입니다.</p>
+ <p><b>무승부 규칙:</b> 양 팀 모두 <b>NON FLIP</b> 상태가 된 뒤 10수 동안 <b>FLIP MATE</b> 또는 승패가 결정되지 않으면 무승부입니다.</p>
+ <div class="legend"><div>🔵 파랑 앞면</div><div>⚪ 파랑 뒷면</div><div>🔴 빨강 앞면</div><div>⚫ 빨강 뒷면</div></div>
+ <h2 style="margin-top:16px">기록</h2><div id="log">게임 시작! 파랑부터 시작합니다.</div>
+</aside>
+</main>
+<script>
+const boardEl=document.getElementById('board'), turnEl=document.getElementById('turn'), countsEl=document.getElementById('counts'), msg=document.getElementById('message'), flipBtn=document.getElementById('flip'), logEl=document.getElementById('log');
+const modeButtons=[...document.querySelectorAll('.mode')], modeInfo=document.getElementById('modeInfo');
+let board,turn='blue',selected=null,legal=[],gameOver=false,logs=[];
+let gameMode='pvp';
+let aiLevel=null;
+let aiThinking=false;
+let mutualNonFlipActive=false;
+let mutualNonFlipTurns=0;
+
+function init(){
+  board=Array.from({length:8},()=>Array(8).fill(null));
+  for(let c=0;c<8;c++){
+    board[0][c]={team:'red',front:false};
+    board[1][c]={team:'red',front:true};
+    board[6][c]={team:'blue',front:true};
+    board[7][c]={team:'blue',front:false};
+  }
+  turn='blue';selected=null;legal=[];gameOver=false;logs=['게임 시작! 파랑부터 시작합니다.'];
+  mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;
+  msg.textContent='파랑 말 하나를 선택하세요.';
+  render();
+  maybeAITurn();
+}
+function count(team,b=board){return b.flat().filter(p=>p&&p.team===team).length}
+function inBounds(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function cloneBoard(b){return b.map(row=>row.map(p=>p?{team:p.team,front:p.front}:null))}
+function movesOnBoard(b,r,c,p){
+  let dirs=p.front?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]],out=[];
+  for(const [dr,dc] of dirs){
+    for(let n=1;n<=2;n++){
+      let rr=r+dr*n,cc=c+dc*n;
+      if(!inBounds(rr,cc)) break;
+      let target=b[rr][cc];
+      if(target){
+        if(target.team!==p.team) out.push({r:rr,c:cc,capture:true});
+        break;
+      }
+      out.push({r:rr,c:cc,capture:false});
+    }
+  }
+  return out;
+}
+function moves(r,c,p){return movesOnBoard(board,r,c,p)}
+function getPieces(team,b=board){
+  return b.flatMap((row,r)=>row.map((p,c)=>p&&p.team===team?{r,c,p}:null)).filter(Boolean);
+}
+function getAllActions(team,b=board){
+  const actions=[];
+  const teamCount=count(team,b);
+  for(const item of getPieces(team,b)){
+    const {r,c,p}=item;
+    for(const m of movesOnBoard(b,r,c,p)){
+      actions.push({type:'move',from:{r,c},to:{r:m.r,c:m.c},capture:m.capture});
+    }
+    if(teamCount>1){
+      actions.push({type:'flip',at:{r,c}});
+    }
+  }
+  return actions;
+}
+function applyActionToBoard(b,team,action){
+  const next=cloneBoard(b);
+  if(action.type==='flip'){
+    next[action.at.r][action.at.c].front=!next[action.at.r][action.at.c].front;
+  }else{
+    const mover=next[action.from.r][action.from.c];
+    next[action.to.r][action.to.c]=mover;
+    next[action.from.r][action.from.c]=null;
+  }
+  return next;
+}
+function hasImmediateCapture(team,targetTeam,b=board){
+  return getPieces(team,b).some(({r,c,p})=>movesOnBoard(b,r,c,p).some(m=>m.capture && b[m.r][m.c] && b[m.r][m.c].team===targetTeam));
+}
+function immediateWinningAction(team,b=board){
+  const enemy=team==='blue'?'red':'blue';
+  return getAllActions(team,b).find(a=>{
+    const next=applyActionToBoard(b,team,a);
+    return count(enemy,next)===0;
+  })||null;
+}
+function evaluateBoard(b){
+  const redCount=count('red',b), blueCount=count('blue',b);
+  if(blueCount===0) return 100000;
+  if(redCount===0) return -100000;
+  let score=(redCount-blueCount)*120;
+  const redActions=getAllActions('red',b), blueActions=getAllActions('blue',b);
+  score+=(redActions.length-blueActions.length)*2;
+  const redCaps=redActions.filter(a=>a.type==='move'&&a.capture).length;
+  const blueCaps=blueActions.filter(a=>a.type==='move'&&a.capture).length;
+  score+=(redCaps-blueCaps)*12;
+  if(hasImmediateCapture('red','blue',b)) score+=18;
+  if(hasImmediateCapture('blue','red',b)) score-=18;
+  if(redCount===1) score-=15;
+  if(blueCount===1) score+=15;
+  return score;
+}
+function minimax(b,team,depth){
+  const enemy=team==='blue'?'red':'blue';
+  if(depth===0 || count('blue',b)===0 || count('red',b)===0){
+    return {score:evaluateBoard(b)};
+  }
+  const actions=getAllActions(team,b);
+  if(!actions.length) return {score:evaluateBoard(b)};
+  let best={score:team==='red'?-Infinity:Infinity,action:actions[0]};
+  for(const action of actions){
+    const next=applyActionToBoard(b,team,action);
+    let score;
+    if(count(enemy,next)===0){
+      score=team==='red'?100000:-100000;
+    }else{
+      score=minimax(next,enemy,depth-1).score;
+    }
+    if(team==='red'){
+      if(score>best.score) best={score,action};
+    }else{
+      if(score<best.score) best={score,action};
+    }
+  }
+  return best;
+}
+function chooseAIAction(){
+  const actions=getAllActions('red',board);
+  if(!actions.length) return null;
+  const winning=immediateWinningAction('red',board);
+  if(winning) return winning;
+  if(aiLevel==='easy'){
+    return actions[Math.floor(Math.random()*actions.length)];
+  }
+  if(aiLevel==='medium'){
+    const scored=actions.map(action=>{
+      const next=applyActionToBoard(board,'red',action);
+      let score=evaluateBoard(next);
+      if(action.type==='move'&&action.capture) score+=20;
+      if(hasImmediateCapture('blue','red',next)) score-=16;
+      return {action,score};
+    }).sort((a,b)=>b.score-a.score);
+    const top=scored.filter(x=>x.score===scored[0].score);
+    return top[Math.floor(Math.random()*top.length)].action;
+  }
+  return minimax(board,'red',2).action;
+}
+function formatAction(action){
+  if(action.type==='flip') return '플립';
+  return action.capture?'이동 · 상대 말 잡기':'이동';
+}
+function render(){
+  boardEl.innerHTML='';
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    let cell=document.createElement('button');
+    cell.className='cell';
+    if(selected&&selected.r===r&&selected.c===c) cell.classList.add('selected');
+    let m=legal.find(x=>x.r===r&&x.c===c);
+    if(m) cell.classList.add(m.capture?'capture':'legal');
+    let p=board[r][c];
+    if(p){
+      let piece=document.createElement('div');
+      piece.className=`piece ${p.team} ${p.front?'front':'back'}`;
+      cell.appendChild(piece);
+    }
+    cell.addEventListener('click',()=>clickCell(r,c));
+    boardEl.appendChild(cell);
+  }
+  const currentCount=count(turn);
+  let turnText=gameOver?'게임 종료':`${turn==='blue'?'파랑':'빨강'}의 차례${currentCount===1?' · NON FLIP':''}`;
+  if(aiThinking && turn==='red') turnText+=' · AI 생각 중';
+  if(mutualNonFlipActive && !gameOver) turnText+=` · 무승부 카운트 ${mutualNonFlipTurns}/10`;
+  turnEl.textContent=turnText;
+  countsEl.textContent=`파랑 ${count('blue')} · 빨강 ${count('red')}`;
+  flipBtn.disabled=gameOver||!selected||count(turn)===1||isAITurn();
+  document.getElementById('cancel').disabled=!selected||isAITurn();
+  logEl.innerHTML=logs.slice(-12).map(x=>`• ${x}`).join('<br>');
+  updateModeInfo();
+}
+function isAITurn(){return gameMode==='ai' && turn==='red'}
+function clickCell(r,c){
+  if(gameOver||isAITurn()) return;
+  let p=board[r][c];
+  if(selected){
+    let m=legal.find(x=>x.r===r&&x.c===c);
+    if(m){
+      let mover=board[selected.r][selected.c];
+      board[r][c]=mover;
+      board[selected.r][selected.c]=null;
+      let captured=m.capture;
+      let team=turn;
+      selected=null;legal=[];
+      logs.push(`${team==='blue'?'파랑':'빨강'} 이동${captured?' · 상대 말 잡기':''}`);
+      finishMove();
+      return;
+    }
+    if(p&&p.team===turn){select(r,c);return;}
+    selected=null;legal=[];msg.textContent='이동할 수 없는 칸입니다. 말을 다시 선택하세요.';render();return;
+  }
+  if(p&&p.team===turn) select(r,c);
+  else msg.textContent='자신의 말만 선택할 수 있습니다.';
+}
+function select(r,c){
+  selected={r,c};
+  legal=moves(r,c,board[r][c]);
+  msg.textContent=board[r][c].front?'앞면 말: 직선으로 최대 2칸 이동':'뒷면 말: 대각선으로 최대 2칸 이동';
+  render();
+}
+flipBtn.addEventListener('click',()=>{
+  if(!selected||gameOver||count(turn)===1||isAITurn()) return;
+  let p=board[selected.r][selected.c];
+  p.front=!p.front;
+  logs.push(`${turn==='blue'?'파랑':'빨강'} 플립`);
+  selected=null;legal=[];
+  finishMove();
+});
+document.getElementById('cancel').addEventListener('click',()=>{
+  if(isAITurn()) return;
+  selected=null;legal=[];msg.textContent='선택을 취소했습니다.';render();
+});
+document.getElementById('restart').addEventListener('click',init);
+
+function declareDraw(){
+  gameOver=true;
+  msg.textContent='무승부! 양 팀이 모두 NON FLIP 상태가 된 뒤 10수 동안 승패가 결정되지 않았습니다.';
+  logs.push('무승부! NON FLIP 10수 경과');
+  render();
+}
+function updateMutualNonFlip(){
+  const blueOne=count('blue')===1, redOne=count('red')===1;
+  if(blueOne && redOne){
+    if(!mutualNonFlipActive){
+      mutualNonFlipActive=true;
+      mutualNonFlipTurns=0;
+      logs.push('양 팀 모두 NON FLIP · 무승부 10수 카운트 시작');
+    }
+    mutualNonFlipTurns+=1;
+    if(mutualNonFlipTurns>=10){
+      declareDraw();
+      return true;
+    }
+  }else{
+    mutualNonFlipActive=false;
+    mutualNonFlipTurns=0;
+  }
+  return false;
+}
+function checkFlipMateNotice(){
+  let remaining=count(turn);
+  if(remaining!==1) return '';
+  const only=getPieces(turn)[0];
+  const opponent=turn==='blue'?'red':'blue';
+  const opponentCanCapture=getPieces(opponent).some(({r,c,p})=>movesOnBoard(board,r,c,p).some(m=>m.r===only.r&&m.c===only.c));
+  if(opponentCanCapture){
+    logs.push(`${turn==='blue'?'파랑':'빨강'} FLIP MATE 상태!`);
+    return ' FLIP MATE! 상대가 다음 수에 마지막 말을 잡을 수 있습니다.';
+  }
+  return '';
+}
+function finishMove(){
+  let other=turn==='blue'?'red':'blue';
+  if(count(other)===0){
+    gameOver=true;
+    msg.textContent=`${turn==='blue'?'파랑':'빨강'} 승리! 상대의 말이 모두 사라졌습니다.`;
+    logs.push(`${turn==='blue'?'파랑':'빨강'} 승리!`);
+    render();
+    return;
+  }
+  turn=other;
+  selected=null;legal=[];
+  msg.textContent=`${turn==='blue'?'파랑':'빨강'} 차례입니다. 말 하나를 선택하세요.`;
+  if(updateMutualNonFlip()) return;
+  msg.textContent+=checkFlipMateNotice();
+  render();
+  maybeAITurn();
+}
+function runAI(){
+  if(gameOver || !isAITurn()) return;
+  aiThinking=true;
+  msg.textContent=`빨강 AI(${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'})가 생각 중입니다...`;
+  render();
+  setTimeout(()=>{
+    if(gameOver || !isAITurn()) return;
+    const action=chooseAIAction();
+    aiThinking=false;
+    if(!action){
+      msg.textContent='AI가 둘 수 있는 수가 없습니다.';
+      render();
+      return;
+    }
+    if(action.type==='flip'){
+      board[action.at.r][action.at.c].front=!board[action.at.r][action.at.c].front;
+    }else{
+      const mover=board[action.from.r][action.from.c];
+      board[action.to.r][action.to.c]=mover;
+      board[action.from.r][action.from.c]=null;
+    }
+    logs.push(`빨강 AI ${formatAction(action)}`);
+    finishMove();
+  },450);
+}
+function maybeAITurn(){
+  if(isAITurn() && !gameOver){
+    runAI();
+  }
+}
+function updateModeInfo(){
+  if(gameMode==='pvp') modeInfo.textContent='현재 모드: 2인 대전';
+  else modeInfo.textContent=`현재 모드: AI 대전 (${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'})`;
+}
+modeButtons.forEach(btn=>btn.addEventListener('click',()=>{
+  modeButtons.forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const mode=btn.dataset.mode;
+  if(mode==='pvp'){
+    gameMode='pvp'; aiLevel=null;
+  }else{
+    gameMode='ai'; aiLevel=mode;
+  }
+  init();
+}));
+init();
+</script>
+</body>
+</html>

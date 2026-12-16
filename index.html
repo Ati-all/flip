@@ -1,44 +1,166 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FLIP</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FLIP — 특수말 확장판</title>
 <style>
-:root{--bg:#101522;--panel:#1b2435;--line:#344158;--text:#eef3ff;--muted:#aab6ca;--primary:#2563eb}
+:root{
+  --bg:#f3f5f8;
+  --panel:#ffffff;
+  --line:#d7dde6;
+  --text:#202938;
+  --muted:#64748b;
+  --primary:#2563eb;
+  --gold:#d99a00;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f3f5f8;color:#202938;font-family:system-ui,"Malgun Gothic",sans-serif;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;min-height:100vh}
 header{text-align:center;padding:24px 12px 14px}
 h1{font-size:38px;letter-spacing:7px;margin:0;font-weight:850;color:#172033}
 header p{margin:5px;color:#718096}
 main{max-width:1050px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(300px,640px) minmax(250px,1fr);gap:16px;align-items:start}
-.panel{background:#fff;border:1px solid #e1e6ed;border-radius:12px;padding:15px;box-shadow:0 4px 16px #1720330a}
+.panel{background:var(--panel);border:1px solid #e1e6ed;border-radius:12px;padding:15px;box-shadow:0 4px 16px #1720330a}
 .status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.turn{font-weight:800;font-size:18px}
-.counts{color:var(--muted);font-size:14px}
-.board-wrap{width:100%}
-.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border:1px solid #d7dde6;border-radius:4px;overflow:hidden;gap:0;max-width:100%;margin:0 auto}
+.turn{font-weight:800;font-size:18px;color:#172033}
+.counts{color:var(--muted);font-size:14px;font-weight:600}
+.board-wrap{width:100%;display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr 22px;gap:4px;align-items:center}
+.coord-corner{width:22px;height:22px}
+.coord-cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center;font-size:11.5px;font-weight:800;color:#475569;letter-spacing:0.5px;user-select:none}
+.coord-rows{display:grid;grid-template-rows:repeat(8,minmax(0,1fr));height:100%;align-items:center;text-align:center;font-size:11.5px;font-weight:800;color:#475569;user-select:none}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border:1.5px solid #94a3b8;border-radius:4px;overflow:visible;gap:0;max-width:100%;margin:0 auto;position:relative}
 .cell{border:0;border-radius:0;min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:1;position:relative;display:grid;place-items:center;background:#f0f2f5;cursor:pointer;padding:0;touch-action:manipulation}
 .cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#dfe4ea}
-.cell.selected{outline:3px solid #e5a900;outline-offset:-3px;z-index:2}
+.cell.selected{outline:3px solid var(--gold);outline-offset:-3px;z-index:2}
 .cell.legal:after{content:"";position:absolute;width:22%;height:22%;border-radius:50%;background:#299b63;box-shadow:0 0 0 2px #ffffff}
-.cell.capture:after{content:"";position:absolute;inset:4px;border:3px solid #d99a00;border-radius:4px}
-.piece{width:76%;height:76%;aspect-ratio:1;border-radius:50%;display:block;border:0;box-shadow:none;z-index:1}
-.blue.front{background:#2878d0}
-.blue.back{background:#fff;border:1px solid #b9c2ce}
-.red.front{background:#d94343}
-.red.back{background:#20242b}
-.side h2{font-size:17px;margin:0 0 8px}
-.side p{color:var(--muted);line-height:1.5;font-size:14px}
+.cell.capture:after{content:"";position:absolute;inset:4px;border:3px solid var(--gold);border-radius:4px}
+
+/* 말 디자인 (단색 체스 스타일) */
+.piece{width:76%;height:76%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;border:0;z-index:1;position:relative;transition:transform 0.12s ease}
+.piece.attacking{z-index:30;pointer-events:none;box-shadow:0 8px 18px rgba(15,23,42,0.35)}
+.piece.shield-hit{animation:shieldPulse 0.42s ease}
+@keyframes shieldPulse{
+  0%{transform:scale(1);box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--gold)}
+  35%{transform:scale(1.16);box-shadow:0 0 0 3px #fff, 0 0 0 8px #111827}
+  65%{transform:scale(0.94);box-shadow:0 0 0 2px #fff, 0 0 0 5px var(--gold)}
+  100%{transform:scale(1);box-shadow:0 0 0 2px #fff, 0 0 0 4px #94a3b8}
+}
+.blue.front{background:#2878d0;color:#ffffff}
+.blue.back{background:#ffffff;border:1.5px solid #94a3b8;color:#111827}
+.red.front{background:#d94343;color:#ffffff}
+.red.back{background:#1e2229;color:#ffffff}
+
+/* 특수말 스타일: 금색 테두리와 단색 별 배지, 내부 단색 SVG */
+.piece.special{box-shadow:0 0 0 2px #ffffff, 0 0 0 4px var(--gold)}
+.piece.special:after{
+  content:"★";
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  background:#111827;
+  color:#ffffff;
+  font-size:9px;
+  font-weight:700;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  border:1.5px solid var(--gold);
+  line-height:1;
+}
+.piece.special.shield-broken{box-shadow:0 0 0 2px #ffffff, 0 0 0 3px #94a3b8}
+.piece.special.shield-broken:after{border-color:#94a3b8;background:#475569}
+
+.ability-svg{width:54%;height:54%;display:block;pointer-events:none}
+.inline-svg{width:14px;height:14px;vertical-align:-2px;display:inline-block;margin-right:4px}
+
+.side h2{font-size:17px;margin:0 0 8px;color:#172033}
+.side p{color:var(--muted);line-height:1.5;font-size:13.5px;margin:6px 0}
 .actions,.mode-buttons{display:grid;gap:9px;margin:14px 0}
-button.action,button.mode{background:#f1f4f8;color:#263449;border:1px solid #d8e0e9;border-radius:8px;padding:11px 12px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button.action,button.mode{background:#f1f4f8;color:#263449;border:1px solid #d8e0e9;border-radius:8px;padding:11px 12px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:all 0.15s ease}
 button.action.primary,button.mode.active{background:var(--primary);color:white;border-color:var(--primary)}
 button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
+
+/* 특수 능력 활성화 버튼 */
+.special-skills{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+button.skill-btn{background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;border-radius:8px;padding:9px 8px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:all 0.15s ease}
+button.skill-btn:disabled{opacity:.35;cursor:not-allowed;background:#f1f5f9;border-color:#e2e8f0;color:#94a3b8}
+button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
+
+/* 범례 (이모지 대신 단색 원형 스와치) */
 .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.legend div{background:#121a29;color:#fff;border-radius:10px;padding:9px;font-size:13px}
-#log{height:160px;overflow:auto;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:13px;color:#526071;line-height:1.6}
-#message{min-height:44px;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:14px;color:#344054}
+.legend div{background:#121a29;color:#fff;border-radius:8px;padding:9px 10px;font-size:13px;display:flex;align-items:center;gap:8px}
+.swatch{width:13px;height:13px;border-radius:50%;display:inline-block;flex-shrink:0}
+.swatch.bf{background:#2878d0}
+.swatch.bb{background:#ffffff;border:1px solid #94a3b8}
+.swatch.rf{background:#d94343}
+.swatch.rb{background:#20242b;border:1px solid #64748b}
+.swatch.sp{background:#111827;border:2px solid var(--gold)}
+
+#log{height:150px;overflow:auto;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:13px;color:#526071;line-height:1.6}
+#message{min-height:44px;background:#f5f7fa;border:1px solid #e5e9ef;border-radius:8px;padding:10px;font-size:14px;color:#344054;line-height:1.45}
 .subnote{font-size:12px;color:#7b8797;margin-top:-6px}
 #modeInfo{font-size:13px;color:#64748b;margin-top:4px}
+
+/* 특수말 편성 모달 */
+.modal-overlay{position:fixed;inset:0;background:rgba(16,21,34,0.75);display:none;align-items:center;justify-content:center;z-index:100;padding:16px;backdrop-filter:blur(3px)}
+.modal-overlay.active{display:flex}
+.setup-modal{background:#fff;border-radius:16px;width:100%;max-width:540px;padding:22px;box-shadow:0 10px 25px rgba(0,0,0,0.3);max-height:92vh;overflow-y:auto}
+.setup-header{text-align:center;margin-bottom:14px}
+.setup-title{font-size:20px;font-weight:800;color:#172033;margin:0}
+.setup-desc{font-size:13px;color:#64748b;margin:5px 0 0}
+.setup-step{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;font-weight:700;color:#1e293b}
+.setup-grid-wrap{display:grid;grid-template-columns:20px 1fr;grid-template-rows:18px 1fr;gap:4px;max-width:400px;margin:12px auto;align-items:center}
+.setup-cols{display:grid;grid-template-columns:repeat(8,1fr);text-align:center;font-size:10.5px;font-weight:800;color:#64748b}
+.setup-rows{display:grid;grid-template-rows:repeat(2,1fr);height:100%;align-items:center;text-align:center;font-size:10.5px;font-weight:800;color:#64748b}
+.setup-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;width:100%;aspect-ratio:4/1}
+.setup-cell{aspect-ratio:1;border:1px solid #cbd5e1;background:#f1f5f9;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:all 0.12s ease}
+.setup-cell.blue-zone{background:#eff6ff;border-color:#bfdbfe}
+.setup-cell.red-zone{background:#fef2f2;border-color:#fecaca}
+.setup-cell.selected{border:2.5px solid var(--gold);background:#fffbeb}
+.setup-cell.assign-target{outline:2.5px solid #111827;outline-offset:1px;z-index:2}
+.setup-cell .p-dot{width:68%;height:68%;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}
+.setup-cell .p-dot.blue.front{background:#2878d0;color:#fff}
+.setup-cell .p-dot.blue.back{background:#fff;border:1.5px solid #94a3b8;color:#111827}
+.setup-cell .p-dot.red.front{background:#d94343;color:#fff}
+.setup-cell .p-dot.red.back{background:#1e2229;color:#fff}
+.setup-cell.selected .p-dot:after{
+  content:"★";
+  color:#fff;
+  background:#111827;
+  font-size:8px;
+  font-weight:700;
+  position:absolute;
+  top:-3px;
+  right:-3px;
+  border-radius:50%;
+  width:12px;
+  height:12px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--gold);
+}
+
+.ability-selector{margin-top:14px}
+.ability-list{display:grid;grid-template-columns:1fr;gap:6px}
+.ability-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;transition:all 0.12s ease}
+.ability-item:hover{border-color:#111827;background:#f8fafc}
+.ability-item.current-choice{border:2px solid #111827;background:#f1f5f9}
+.ab-left{display:flex;align-items:center;gap:10px}
+.ab-icon-box{width:28px;height:28px;border-radius:6px;background:#111827;color:#fff;display:grid;place-items:center;flex-shrink:0}
+.ab-icon-box svg{width:16px;height:16px}
+.ab-name{font-weight:700;font-size:13px;color:#111827}
+.ab-desc{font-size:11.5px;color:#64748b;margin-top:1px}
+.ab-count{font-size:11.5px;font-weight:700;color:#111827;background:#e2e8f0;padding:3px 8px;border-radius:99px;white-space:nowrap}
+
+.setup-footer{margin-top:18px;display:flex;gap:10px}
+.setup-footer button{flex:1;padding:12px;font-weight:700;border-radius:8px;border:0;cursor:pointer;font-size:14px}
+.btn-reset-setup{background:#f1f5f9;color:#475569;border:1px solid #cbd5e1 !important;flex:0.7 !important}
+.btn-auto{background:#f1f5f9;color:#1e293b;border:1px solid #cbd5e1 !important}
+.btn-confirm{background:var(--primary);color:#fff}
+.btn-confirm:disabled{opacity:0.4;cursor:not-allowed}
+
 @media(max-width:760px){
   main{grid-template-columns:1fr;padding:10px;gap:12px}
   .side{order:2}
@@ -56,6 +178,7 @@ button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
   .actions,.mode-buttons,.legend{grid-template-columns:1fr}
   .actions button:first-child,.actions button:last-child,.mode-buttons button:first-child{grid-column:span 1}
   button.action,button.mode{padding:12px 10px;font-size:14px}
+  .special-skills{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -64,7 +187,14 @@ button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
 <main>
 <section class="panel">
  <div class="status"><div class="turn" id="turn">파랑의 차례</div><div class="counts" id="counts">파랑 16 · 빨강 16</div></div>
- <div class="board-wrap"><div class="board" id="board" aria-label="8 곱하기 8 게임판"></div></div>
+ <div class="board-wrap">
+  <div class="coord-corner"></div>
+  <div class="coord-cols" id="coordColsTop"></div>
+  <div class="coord-rows" id="coordRowsLeft"></div>
+  <div class="board" id="board" aria-label="8 곱하기 8 게임판"></div>
+  <div class="coord-corner"></div>
+  <div class="coord-cols" id="coordColsBottom"></div>
+ </div>
 </section>
 <aside class="panel side">
  <h2>게임 진행</h2><div id="message">파랑 말 하나를 선택하세요. 초록 점은 이동할 수 있는 칸입니다.</div>
@@ -72,6 +202,17 @@ button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
   <button class="action primary" id="flip" disabled>선택한 말 플립하기</button>
   <button class="action" id="cancel">선택 취소</button>
   <button class="action" id="restart">새 게임</button>
+ </div>
+ 
+ <div class="special-skills">
+  <button class="skill-btn" id="skillTeleport" disabled>
+   <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+   차원술사 순간이동 (1회)
+  </button>
+  <button class="skill-btn" id="skillProphet" disabled>
+   <svg class="inline-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+   예언자 이동+플립 (1회)
+  </button>
  </div>
  
  <h2>대전 모드</h2>
@@ -84,47 +225,504 @@ button.action:disabled,button.mode:disabled{opacity:.35;cursor:not-allowed}
  <div id="modeInfo">현재 모드: 2인 대전</div>
  <div class="subnote">AI 대전에서는 파랑이 사람, 빨강이 AI입니다.</div>
  
- <h2 style="margin-top:16px">FLIP 규칙</h2>
- <p><b>앞면</b>은 직선(상하좌우)으로 최대 2칸, <b>뒷면</b>은 대각선으로 최대 2칸 이동합니다. 중간에 말이 있으면 통과할 수 없습니다.</p>
- <p>상대 말이 이동 가능한 칸에 있으면 잡을 수 있습니다. 이동 또는 플립이 한 수이며, 한 수를 마치면 턴이 바뀝니다.</p>
- <p>파랑 앞면=파랑 / 뒷면=하양 · 빨강 앞면=빨강 / 뒷면=검정. 각 팀은 앞줄 8개 앞면, 뒷줄 8개 뒷면으로 시작합니다.</p>
- <p>말이 1개만 남은 팀은 <b>NON FLIP</b> 상태로 플립할 수 없습니다. 이 상태에서 상대가 다음 한 수에 마지막 말을 반드시 잡을 수 있으면 <b>FLIP MATE</b>입니다.</p>
- <p><b>무승부 규칙:</b> 양 팀 모두 <b>NON FLIP</b> 상태가 된 뒤 10수 동안 <b>FLIP MATE</b> 또는 승패가 결정되지 않으면 무승부입니다.</p>
- <div class="legend"><div>🔵 파랑 앞면</div><div>⚪ 파랑 뒷면</div><div>🔴 빨강 앞면</div><div>⚫ 빨강 뒷면</div></div>
- <h2 style="margin-top:16px">기록</h2><div id="log">게임 시작! 파랑부터 시작합니다.</div>
+ <h2 style="margin-top:16px">특수 능력 6종 (중복 선택 가능)</h2>
+ <p style="font-size:12px;color:#475569;margin-top:-4px">금색 테두리와 별(★) 표시 · 말 색상에 따라 흑/백 아이콘 표기</p>
+ <p><b>1. 수호자</b> — 첫 포획 1회 방어 (방어막 소모)</p>
+ <p><b>2. 올라운더</b> — 앞면 직선 3칸, 뒷면 대각선 3칸 이동</p>
+ <p><b>3. 지휘관</b> — 주변 8칸 이내 아군 이동 거리 +1 적용</p>
+ <p><b>4. 차원술사</b> — 게임당 1회 보드 내 빈 칸으로 순간이동</p>
+ <p><b>5. 예언자</b> — 게임당 1회 이동과 플립을 동시에 수행</p>
+ <p><b>6. 광전사</b> — 적 포획 시 현재 면의 반대 면으로 전환</p>
+ 
+ <h2 style="margin-top:16px">기본 규칙</h2>
+ <p><b>앞면</b>은 직선 2칸, <b>뒷면</b>은 대각선 2칸 이동 (장애물 통과 불가). 말이 1개 남으면 <b>NON FLIP</b> 상태가 되며, 수비팀이 <b>NON FLIP</b>일 때 공격팀 차례에 수비 말의 모든 이동 경로/현재 위치가 다음 수에 잡히는 외통 상태가 되면 <b>FLIP MATE</b>입니다.</p>
+ <p><b>무승부 규칙:</b> 양 팀 모두 <b>NON FLIP</b> 상태가 된 뒤 10수 동안 승패가 결정되지 않으면 무승부입니다.</p>
+ <div class="legend">
+  <div><span class="swatch bf"></span>파랑 앞면</div>
+  <div><span class="swatch bb"></span>파랑 뒷면</div>
+  <div><span class="swatch rf"></span>빨강 앞면</div>
+  <div><span class="swatch rb"></span>빨강 뒷면</div>
+  <div style="grid-column:span 2"><span class="swatch sp"></span>★ 특수말 (금색 테두리 + 흑/백 능력 아이콘)</div>
+ </div>
+ <h2 style="margin-top:16px">기록</h2><div id="log">게임 시작! 특수말 편성을 진행합니다.</div>
 </aside>
 </main>
+
+<!-- 특수말 편성 모달 -->
+<div class="modal-overlay" id="setupModal">
+ <div class="setup-modal">
+  <div class="setup-header">
+   <h3 class="setup-title" id="setupModalTitle">파랑 진영 특수말 편성 (6개 선택)</h3>
+   <p class="setup-desc">16개 말 중 6개를 선택해 능력을 배정하세요. 같은 능력 중복 선택이 가능합니다.</p>
+  </div>
+  <div class="setup-step" id="setupStepText">1단계: 특수말로 지정할 말 6개를 선택하세요. (선택: 0/6)</div>
+  <div class="setup-grid-wrap">
+   <div></div>
+   <div class="setup-cols" id="setupCols"></div>
+   <div class="setup-rows" id="setupRows"></div>
+   <div class="setup-grid" id="setupGrid"></div>
+  </div>
+  
+  <div class="ability-selector" id="abSelector" style="display:none">
+   <p style="font-size:12.5px;font-weight:700;margin:0 0 8px;color:#334155">강조된 말에 배정할 능력을 선택하세요 (말을 클릭하면 대상 변경 / 다시 누르면 선택 해제):</p>
+   <div class="ability-list" id="abList"></div>
+  </div>
+  
+  <div class="setup-footer">
+   <button class="btn-reset-setup" id="setupClear">초기화</button>
+   <button class="btn-auto" id="setupAuto">자동 편성</button>
+   <button class="btn-confirm" id="setupConfirm" disabled>편성 완료</button>
+  </div>
+ </div>
+</div>
+
 <script>
 const boardEl=document.getElementById('board'), turnEl=document.getElementById('turn'), countsEl=document.getElementById('counts'), msg=document.getElementById('message'), flipBtn=document.getElementById('flip'), logEl=document.getElementById('log');
+const coordColsTop=document.getElementById('coordColsTop'), coordColsBottom=document.getElementById('coordColsBottom'), coordRowsLeft=document.getElementById('coordRowsLeft');
+const setupCols=document.getElementById('setupCols'), setupRows=document.getElementById('setupRows');
 const modeButtons=[...document.querySelectorAll('.mode')], modeInfo=document.getElementById('modeInfo');
+const setupModal=document.getElementById('setupModal'), setupModalTitle=document.getElementById('setupModalTitle'), setupGrid=document.getElementById('setupGrid'), setupStepText=document.getElementById('setupStepText'), abSelector=document.getElementById('abSelector'), abList=document.getElementById('abList'), setupConfirm=document.getElementById('setupConfirm'), setupAuto=document.getElementById('setupAuto'), setupClear=document.getElementById('setupClear');
+const skillTeleport=document.getElementById('skillTeleport'), skillProphet=document.getElementById('skillProphet');
+
+const COL_LABELS = ['A','B','C','D','E','F','G','H'];
 let board,turn='blue',selected=null,legal=[],gameOver=false,logs=[];
 let gameMode='pvp';
 let aiLevel=null;
 let aiThinking=false;
+let animating=false;
 let mutualNonFlipActive=false;
 let mutualNonFlipTurns=0;
 
+function formatCoord(r, c){
+  return `${COL_LABELS[c]},${r + 1}`;
+}
+
+function describePiece(p){
+  if(!p) return '말';
+  const teamName = p.team === 'blue' ? '파랑' : '빨강';
+  if(p.special){
+    const ab = ABILITIES.find(a=>a.id===p.special.id);
+    return `${teamName} 말(${ab ? ab.name : '특수말'})`;
+  }
+  return `${teamName} 말(일반 말)`;
+}
+
+function renderStaticCoords(){
+  const colHtml = COL_LABELS.map(ch=>`<span>${ch}</span>`).join('');
+  coordColsTop.innerHTML = colHtml;
+  coordColsBottom.innerHTML = colHtml;
+  setupCols.innerHTML = colHtml;
+  coordRowsLeft.innerHTML = Array.from({length:8}, (_,i)=>`<span>${i+1}</span>`).join('');
+}
+renderStaticCoords();
+
+// 심플한 체스풍 흑/백 단색 SVG 아이콘 정의 (currentColor 상속)
+const ABILITIES = [
+  {
+    id:'guardian',
+    name:'수호자',
+    desc:'첫 포획 1회 방어 (방어막 소모)',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L4 6.5v5.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V6.5L12 3z"/></svg>'
+  },
+  {
+    id:'allrounder',
+    name:'올라운더',
+    desc:'앞면 직선 3칸, 뒷면 대각선 3칸 이동',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2v20M2 12h20M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>'
+  },
+  {
+    id:'commander',
+    name:'지휘관',
+    desc:'주변 8칸 이내 아군 이동 거리 +1 적용',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-11l4.5 4.5L12 5l4.5 6.5L21 7l-2 9H5L3 7z"/></svg>'
+  },
+  {
+    id:'teleporter',
+    name:'차원술사',
+    desc:'게임당 1회 빈 칸으로 순간이동',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>'
+  },
+  {
+    id:'prophet',
+    name:'예언자',
+    desc:'게임당 1회 이동과 플립 동시 수행',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>'
+  },
+  {
+    id:'berserker',
+    name:'광전사',
+    desc:'적 포획 시 현재 면의 반대 면으로 전환',
+    svg:'<svg class="ability-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6.5l-1.5 8L20 10h-6.5L13 2z"/></svg>'
+  }
+];
+
+let blueSpecialSetup = [];
+let redSpecialSetup = [];
+let activeSkill = null; // 'teleport' or 'prophet'
+let teleportUsed = {blue:false, red:false};
+let prophetUsed = {blue:false, red:false};
+
+// 초기 화면 및 '새 게임'에서는 편성 모달 없이 즉시 플레이 가능한 상태로 초기화
 function init(){
   board=Array.from({length:8},()=>Array(8).fill(null));
   for(let c=0;c<8;c++){
-    board[0][c]={team:'red',front:false};
-    board[1][c]={team:'red',front:true};
-    board[6][c]={team:'blue',front:true};
-    board[7][c]={team:'blue',front:false};
+    board[0][c]={team:'red',front:false,special:null};
+    board[1][c]={team:'red',front:true,special:null};
+    board[6][c]={team:'blue',front:true,special:null};
+    board[7][c]={team:'blue',front:false,special:null};
   }
-  turn='blue';selected=null;legal=[];gameOver=false;logs=['게임 시작! 파랑부터 시작합니다.'];
-  mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;
-  msg.textContent='파랑 말 하나를 선택하세요.';
+  turn='blue';selected=null;legal=[];gameOver=false;
+  logs=['게임 시작! 파랑부터 시작합니다. (특수말 편성은 우측 대전 모드 선택 시 진행 가능)'];
+  mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;animating=false;
+  teleportUsed = {blue:false, red:false};
+  prophetUsed = {blue:false, red:false};
+  activeSkill = null;
+
+  // 기본 특수말 6개씩 배치하여 즉시 플레이 가능
+  blueSpecialSetup = applyDefaultSpecials('blue');
+  redSpecialSetup = applyDefaultSpecials('red');
+  msg.textContent = '파랑 말 하나를 선택하세요. 초록 점은 이동할 수 있는 칸입니다.';
   render();
   maybeAITurn();
 }
+
+function applyDefaultSpecials(team){
+  const rows = team === 'blue' ? [6, 7] : [0, 1];
+  const preset = [
+    {r: rows[1], c: 2, ability: 'guardian'},
+    {r: rows[0], c: 3, ability: 'commander'},
+    {r: rows[0], c: 4, ability: 'allrounder'},
+    {r: rows[1], c: 5, ability: 'berserker'},
+    {r: rows[1], c: 1, ability: 'teleporter'},
+    {r: rows[1], c: 6, ability: 'prophet'}
+  ];
+  preset.forEach(s => {
+    if(board[s.r][s.c]){
+      board[s.r][s.c].special = {id: s.ability, shield: s.ability==='guardian'?1:0};
+    }
+  });
+  return preset;
+}
+
+// 옆의 대전 모드 버튼을 선택했을 때만 특수말 편성 시작
+function startMatchWithModeSetup(mode){
+  if(mode==='pvp'){
+    gameMode='pvp'; aiLevel=null;
+  }else{
+    gameMode='ai'; aiLevel=mode;
+  }
+  modeButtons.forEach(b=>b.classList.toggle('active', b.dataset.mode===mode));
+
+  board=Array.from({length:8},()=>Array(8).fill(null));
+  for(let c=0;c<8;c++){
+    board[0][c]={team:'red',front:false,special:null};
+    board[1][c]={team:'red',front:true,special:null};
+    board[6][c]={team:'blue',front:true,special:null};
+    board[7][c]={team:'blue',front:false,special:null};
+  }
+  turn='blue';selected=null;legal=[];gameOver=false;
+  logs=['대전 모드가 선택되어 특수말 편성을 진행합니다.'];
+  mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;animating=false;
+  teleportUsed = {blue:false, red:false};
+  prophetUsed = {blue:false, red:false};
+  activeSkill = null;
+  blueSpecialSetup = [];
+  redSpecialSetup = [];
+  render();
+
+  // 2인 대전이면 파랑 -> 빨강 순서로 직접 편성, AI 대전이면 파랑 편성 후 AI가 분석하여 편성
+  showSetupModal('blue', (blueChosen) => {
+    blueSpecialSetup = blueChosen;
+    if(gameMode === 'pvp'){
+      showSetupModal('red', (redChosen) => {
+        redSpecialSetup = redChosen;
+        logs.push('파랑 · 빨강 특수말 편성이 완료되었습니다.');
+        logs.push('2인 대전 시작! 파랑부터 시작합니다.');
+        msg.textContent = '파랑 말 하나를 선택하세요. (금색 테두리는 특수말)';
+        render();
+      });
+    } else {
+      const analysisNote = analyzeAndAssignAI(blueChosen, aiLevel);
+      logs.push('파랑 특수말 6개 편성 완료.');
+      logs.push(`빨강 AI(${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'})가 파랑 진형을 분석하여 편성을 완료했습니다.`);
+      if(analysisNote) logs.push(analysisNote);
+      logs.push('AI 대전 시작! 파랑부터 시작합니다.');
+      msg.textContent = '파랑 말 하나를 선택하세요. (금색 테두리는 특수말)';
+      render();
+      maybeAITurn();
+    }
+  });
+}
+
+function showSetupModal(team, onComplete){
+  setupModal.classList.add('active');
+  const isBlue = team === 'blue';
+  const teamLabel = isBlue ? '파랑' : '빨강';
+  setupModalTitle.textContent = `${teamLabel} 진영 특수말 편성 (6개 선택)`;
+  const rows = isBlue ? [6, 7] : [0, 1];
+  setupRows.innerHTML = rows.map(r=>`<span>${r+1}</span>`).join('');
+  let selectedSpots = []; // {r, c, ability: null}
+  let targetSpotIdx = 0;
+
+  function renderSetupGrid(){
+    setupGrid.innerHTML = '';
+    for(const r of rows){
+      for(let c=0; c<8; c++){
+        let cell = document.createElement('div');
+        cell.className = `setup-cell ${isBlue ? 'blue-zone' : 'red-zone'}`;
+        cell.title = formatCoord(r, c);
+        let foundIdx = selectedSpots.findIndex(s=>s.r===r && s.c===c);
+        let found = foundIdx >= 0 ? selectedSpots[foundIdx] : null;
+        if(found){
+          cell.classList.add('selected');
+          if(selectedSpots.length === 6 && foundIdx === targetSpotIdx){
+            cell.classList.add('assign-target');
+          }
+        }
+        let dot = document.createElement('div');
+        const isFront = isBlue ? (r === 6) : (r === 1);
+        dot.className = `p-dot ${team} ${isFront ? 'front' : 'back'}`;
+        if(found && found.ability){
+          let ab = ABILITIES.find(a=>a.id===found.ability);
+          dot.innerHTML = ab.svg;
+        }
+        cell.appendChild(dot);
+        cell.onclick = () => {
+          let idx = selectedSpots.findIndex(s=>s.r===r && s.c===c);
+          if(selectedSpots.length === 6 && idx >= 0){
+            if(targetSpotIdx === idx){
+              selectedSpots.splice(idx, 1);
+              targetSpotIdx = 0;
+            } else {
+              targetSpotIdx = idx;
+            }
+          } else if(idx >= 0){
+            selectedSpots.splice(idx, 1);
+          } else {
+            if(selectedSpots.length < 6){
+              selectedSpots.push({r, c, ability: null});
+              if(selectedSpots.length === 6){
+                targetSpotIdx = 0;
+              }
+            }
+          }
+          updateSetupUI();
+        };
+        setupGrid.appendChild(cell);
+      }
+    }
+  }
+
+  function updateSetupUI(){
+    renderSetupGrid();
+    let cnt = selectedSpots.length;
+    if(cnt < 6){
+      setupStepText.textContent = `1단계: ${teamLabel} 진영 16개 말 중 특수말로 지정할 말 6개를 선택하세요. (선택: ${cnt}/6)`;
+      abSelector.style.display = 'none';
+      setupConfirm.disabled = true;
+    } else {
+      const assignedCount = selectedSpots.filter(s=>s.ability !== null).length;
+      const cur = selectedSpots[targetSpotIdx];
+      const curCoord = cur ? ` [${formatCoord(cur.r, cur.c)}]` : '';
+      setupStepText.textContent = `2단계: 선택한 6개 말${curCoord}에 능력을 배정하세요 (중복 가능). (완료: ${assignedCount}/6)`;
+      abSelector.style.display = 'block';
+      renderAbilities();
+      setupConfirm.disabled = assignedCount < 6;
+    }
+  }
+
+  function renderAbilities(){
+    abList.innerHTML = '';
+    const currentSpot = selectedSpots[targetSpotIdx];
+    ABILITIES.forEach(ab => {
+      const usedCnt = selectedSpots.filter(s=>s.ability === ab.id).length;
+      const isCurrentChoice = currentSpot && currentSpot.ability === ab.id;
+      let div = document.createElement('div');
+      div.className = `ability-item ${isCurrentChoice ? 'current-choice' : ''}`;
+      div.innerHTML = `
+        <div class="ab-left">
+          <div class="ab-icon-box">${ab.svg}</div>
+          <div>
+            <div class="ab-name">${ab.name}</div>
+            <div class="ab-desc">${ab.desc}</div>
+          </div>
+        </div>
+        <div class="ab-count">${usedCnt > 0 ? `${usedCnt}개 배정됨` : '선택'}</div>
+      `;
+      div.onclick = () => {
+        if(selectedSpots[targetSpotIdx]){
+          selectedSpots[targetSpotIdx].ability = ab.id;
+          let nextEmpty = selectedSpots.findIndex(s=>s.ability === null);
+          if(nextEmpty >= 0){
+            targetSpotIdx = nextEmpty;
+          } else {
+            targetSpotIdx = (targetSpotIdx + 1) % 6;
+          }
+          updateSetupUI();
+        }
+      };
+      abList.appendChild(div);
+    });
+  }
+
+  setupClear.onclick = () => {
+    selectedSpots = [];
+    targetSpotIdx = 0;
+    updateSetupUI();
+  };
+
+  setupAuto.onclick = () => {
+    selectedSpots = [];
+    let spots = [];
+    const rows = isBlue ? [6, 7] : [0, 1];
+    for(const r of rows) for(let c=0;c<8;c++) spots.push({r,c});
+    spots.sort(()=>Math.random()-0.5);
+    let chosen = spots.slice(0,6);
+    for(let i=0; i<6; i++){
+      const randAb = ABILITIES[Math.floor(Math.random()*ABILITIES.length)];
+      selectedSpots.push({r: chosen[i].r, c: chosen[i].c, ability: randAb.id});
+    }
+    targetSpotIdx = 0;
+    updateSetupUI();
+  };
+
+  setupConfirm.onclick = () => {
+    selectedSpots.forEach(s => {
+      if(board[s.r][s.c]){
+        board[s.r][s.c].special = {id: s.ability, shield: s.ability==='guardian'?1:0};
+      }
+    });
+    setupModal.classList.remove('active');
+    if(onComplete) onComplete([...selectedSpots]);
+  };
+
+  updateSetupUI();
+}
+
+// AI가 파랑의 특수말 배치를 분석하여 전략적으로 6개 특수말을 편성하는 함수
+function analyzeAndAssignAI(blueSetup, level){
+  // 파랑 편성 분석: 열(column)별 위협도, 전열(6행)/후열(7행) 비중, 능력 구성 파악
+  const colThreat = Array(8).fill(0);
+  const abilityCounts = {guardian:0, allrounder:0, commander:0, teleporter:0, prophet:0, berserker:0};
+  let frontCount = 0;
+  let backCount = 0;
+
+  blueSetup.forEach(s => {
+    abilityCounts[s.ability] = (abilityCounts[s.ability] || 0) + 1;
+    if(s.r === 6) frontCount++;
+    else backCount++;
+
+    let weight = 2;
+    if(s.ability === 'allrounder') weight = 4; // 직선/대각선 3칸 장거리 위협
+    if(s.ability === 'berserker') weight = 3.5; // 포획 후 반전 위협
+    if(s.ability === 'commander') weight = 3; // 주변 버프 거점
+    colThreat[s.c] += weight;
+    if(s.c > 0) colThreat[s.c - 1] += weight * 0.4;
+    if(s.c < 7) colThreat[s.c + 1] += weight * 0.4;
+  });
+
+  // 위협도가 높은 열부터 정렬
+  const rankedCols = [0,1,2,3,4,5,6,7].sort((a,b) => colThreat[b] - colThreat[a]);
+  const chosenSlots = []; // {r, c, ability}
+  const usedKey = new Set();
+
+  function addSlot(r, c, ability){
+    const key = `${r},${c}`;
+    if(usedKey.has(key) || chosenSlots.length >= 6) return false;
+    usedKey.add(key);
+    chosenSlots.push({r, c, ability});
+    return true;
+  }
+
+  let strategyNote = '';
+
+  if(level === 'easy'){
+    // 쉬움: 중앙 위주 기본 밸런스 편성
+    addSlot(0, 3, 'commander');
+    addSlot(1, 3, 'guardian');
+    addSlot(1, 4, 'allrounder');
+    addSlot(0, 4, 'teleporter');
+    addSlot(1, 2, 'berserker');
+    addSlot(0, 5, 'prophet');
+    strategyNote = 'AI 전략 분석: 중앙 거점 중심의 기본 균형 진형을 구성했습니다.';
+  } else if(level === 'medium'){
+    // 보통: 파랑의 주력 공격 열에 수호자/광전사 배치 및 올라운더 견제
+    const topCol1 = rankedCols[0];
+    const topCol2 = rankedCols[1];
+    const openCol = rankedCols[7];
+
+    addSlot(1, topCol1, 'guardian');
+    addSlot(1, topCol2, 'berserker');
+    addSlot(0, 3, 'commander');
+    addSlot(1, 3, 'allrounder');
+    addSlot(1, openCol, 'allrounder');
+    addSlot(0, topCol1, 'prophet');
+    strategyNote = `AI 전략 분석: 파랑의 주력 라인(${topCol1+1}열, ${topCol2+1}열)을 수호자와 광전사로 방어합니다.`;
+  } else {
+    // 어려움: 심층 카운터 편성 (지휘관 + 인접 올라운더/광전사 +1칸 시너지 클러스터 + 맞춤 카운터)
+    const primaryThreatCol = rankedCols[0];
+    const secondaryThreatCol = rankedCols[1];
+    const weakFlankCol = rankedCols[7];
+
+    // 1) 파랑의 핵심 공격 라인 전열(1행)에 수호자를 배치해 첫 돌파 저지
+    addSlot(1, primaryThreatCol, 'guardian');
+
+    // 2) 파랑이 수호자나 올라운더를 다수 기용했으면 맞불 올라운더/광전사 강화, 아니면 지휘관 클러스터 극대화
+    const commanderCol = Math.min(5, Math.max(2, secondaryThreatCol));
+    addSlot(0, commanderCol, 'commander'); // 후열 지휘관 보호
+    // 지휘관 인접 칸(주변 8칸)에 장거리 공격수 배치하여 4칸 사거리 확보
+    addSlot(1, commanderCol, 'allrounder');
+    addSlot(1, commanderCol - 1 >= 0 ? commanderCol - 1 : commanderCol + 1, abilityCounts.guardian >= 2 ? 'berserker' : 'allrounder');
+
+    // 3) 파랑 방어가 약한 측면 열(weakFlankCol)에 기동/기습형 배치
+    addSlot(1, weakFlankCol, 'berserker');
+    addSlot(0, weakFlankCol, abilityCounts.allrounder >= 2 ? 'guardian' : 'teleporter');
+
+    // 혹시 6개가 안 채워졌을 경우 보완
+    for(let c=0; c<8 && chosenSlots.length<6; c++){
+      addSlot(1, c, 'allrounder');
+      addSlot(0, c, 'prophet');
+    }
+    strategyNote = `AI 전략 분석: ${COL_LABELS[primaryThreatCol]}열 방어선 구축 및 ${COL_LABELS[commanderCol]}열 지휘관 사거리(+1) 시너지 진형을 편성했습니다.`;
+  }
+
+  chosenSlots.forEach(s => {
+    if(board[s.r][s.c]){
+      board[s.r][s.c].special = {id: s.ability, shield: s.ability==='guardian'?1:0};
+    }
+  });
+  redSpecialSetup = chosenSlots;
+  return strategyNote;
+}
+
 function count(team,b=board){return b.flat().filter(p=>p&&p.team===team).length}
 function inBounds(r,c){return r>=0&&r<8&&c>=0&&c<8}
-function cloneBoard(b){return b.map(row=>row.map(p=>p?{team:p.team,front:p.front}:null))}
+function cloneBoard(b){
+  return b.map(row=>row.map(p=>p?{team:p.team,front:p.front,special:p.special?{...p.special}:null}:null));
+}
+
+// 이동 가능 경로 연산 (올라운더 및 지휘관 주변 8칸 오라 반영)
 function movesOnBoard(b,r,c,p){
   let dirs=p.front?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]],out=[];
+  let isAllrounder = p.special && p.special.id === 'allrounder';
+  
+  // 지휘관 오라 체크: 주변 8칸에 아군 지휘관이 있으면 이동거리 +1
+  let hasCommanderAlly = false;
+  for(let dr=-1; dr<=1; dr++){
+    for(let dc=-1; dc<=1; dc++){
+      if(dr===0 && dc===0) continue;
+      let nr=r+dr, nc=c+dc;
+      if(inBounds(nr,nc) && b[nr][nc] && b[nr][nc].team===p.team && b[nr][nc].special && b[nr][nc].special.id==='commander'){
+        hasCommanderAlly = true;
+      }
+    }
+  }
+
+  let maxDist = isAllrounder ? 3 : 2;
+  if(hasCommanderAlly) maxDist += 1;
+
   for(const [dr,dc] of dirs){
-    for(let n=1;n<=2;n++){
+    for(let n=1;n<=maxDist;n++){
       let rr=r+dr*n,cc=c+dc*n;
       if(!inBounds(rr,cc)) break;
       let target=b[rr][cc];
@@ -137,10 +735,22 @@ function movesOnBoard(b,r,c,p){
   }
   return out;
 }
-function moves(r,c,p){return movesOnBoard(board,r,c,p)}
+
+function moves(r,c,p){
+  if(activeSkill === 'teleport'){
+    let emptySpots = [];
+    for(let i=0;i<8;i++) for(let j=0;j<8;j++){
+      if(!board[i][j]) emptySpots.push({r:i,c:j,capture:false,teleport:true});
+    }
+    return emptySpots;
+  }
+  return movesOnBoard(board,r,c,p);
+}
+
 function getPieces(team,b=board){
   return b.flatMap((row,r)=>row.map((p,c)=>p&&p.team===team?{r,c,p}:null)).filter(Boolean);
 }
+
 function getAllActions(team,b=board){
   const actions=[];
   const teamCount=count(team,b);
@@ -155,20 +765,33 @@ function getAllActions(team,b=board){
   }
   return actions;
 }
+
 function applyActionToBoard(b,team,action){
   const next=cloneBoard(b);
   if(action.type==='flip'){
     next[action.at.r][action.at.c].front=!next[action.at.r][action.at.c].front;
   }else{
     const mover=next[action.from.r][action.from.c];
+    const target=next[action.to.r][action.to.c];
+    if(action.capture && target && target.team !== mover.team){
+      if(target.special && target.special.id==='guardian' && target.special.shield>0){
+        target.special.shield=0;
+        return next;
+      }
+      if(mover.special && mover.special.id==='berserker'){
+        mover.front=!mover.front;
+      }
+    }
     next[action.to.r][action.to.c]=mover;
     next[action.from.r][action.from.c]=null;
   }
   return next;
 }
+
 function hasImmediateCapture(team,targetTeam,b=board){
   return getPieces(team,b).some(({r,c,p})=>movesOnBoard(b,r,c,p).some(m=>m.capture && b[m.r][m.c] && b[m.r][m.c].team===targetTeam));
 }
+
 function immediateWinningAction(team,b=board){
   const enemy=team==='blue'?'red':'blue';
   return getAllActions(team,b).find(a=>{
@@ -176,11 +799,24 @@ function immediateWinningAction(team,b=board){
     return count(enemy,next)===0;
   })||null;
 }
+
 function evaluateBoard(b){
   const redCount=count('red',b), blueCount=count('blue',b);
   if(blueCount===0) return 100000;
   if(redCount===0) return -100000;
-  let score=(redCount-blueCount)*120;
+  let score=(redCount-blueCount)*130;
+
+  // 특수말 및 방어막 가치 반영
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const p=b[r][c];
+    if(!p || !p.special) continue;
+    let spVal = 18;
+    if(p.special.id === 'guardian' && p.special.shield > 0) spVal += 25;
+    if(p.special.id === 'commander') spVal += 20;
+    if(p.special.id === 'allrounder') spVal += 16;
+    score += (p.team === 'red' ? spVal : -spVal);
+  }
+
   const redActions=getAllActions('red',b), blueActions=getAllActions('blue',b);
   score+=(redActions.length-blueActions.length)*2;
   const redCaps=redActions.filter(a=>a.type==='move'&&a.capture).length;
@@ -192,6 +828,7 @@ function evaluateBoard(b){
   if(blueCount===1) score+=15;
   return score;
 }
+
 function minimax(b,team,depth){
   const enemy=team==='blue'?'red':'blue';
   if(depth===0 || count('blue',b)===0 || count('red',b)===0){
@@ -216,6 +853,7 @@ function minimax(b,team,depth){
   }
   return best;
 }
+
 function chooseAIAction(){
   const actions=getAllActions('red',board);
   if(!actions.length) return null;
@@ -228,7 +866,7 @@ function chooseAIAction(){
     const scored=actions.map(action=>{
       const next=applyActionToBoard(board,'red',action);
       let score=evaluateBoard(next);
-      if(action.type==='move'&&action.capture) score+=20;
+      if(action.type==='move'&&action.capture) score+=25;
       if(hasImmediateCapture('blue','red',next)) score-=16;
       return {action,score};
     }).sort((a,b)=>b.score-a.score);
@@ -237,10 +875,63 @@ function chooseAIAction(){
   }
   return minimax(board,'red',2).action;
 }
-function formatAction(action){
-  if(action.type==='flip') return '플립';
-  return action.capture?'이동 · 상대 말 잡기':'이동';
+
+// 수호자 공격 시 공격 말이 수호자를 들이받고 원래 자리로 튕겨 돌아가는 애니메이션
+function animateGuardianBounce(fromR, fromC, toR, toC, onDone){
+  animating = true;
+  selected = null;
+  legal = [];
+  activeSkill = null;
+  render();
+
+  const cells = boardEl.querySelectorAll('.cell');
+  const fromCell = cells[fromR * 8 + fromC];
+  const toCell = cells[toR * 8 + toC];
+  const attackerPiece = fromCell ? fromCell.querySelector('.piece') : null;
+  const guardianPiece = toCell ? toCell.querySelector('.piece') : null;
+
+  if(!fromCell || !toCell || !attackerPiece){
+    animating = false;
+    onDone();
+    return;
+  }
+
+  const fromRect = fromCell.getBoundingClientRect();
+  const toRect = toCell.getBoundingClientRect();
+  const dx = (toRect.left - fromRect.left) * 0.78;
+  const dy = (toRect.top - fromRect.top) * 0.78;
+
+  attackerPiece.classList.add('attacking');
+  if(guardianPiece){
+    setTimeout(() => guardianPiece.classList.add('shield-hit'), 150);
+  }
+
+  if(attackerPiece.animate){
+    const anim = attackerPiece.animate([
+      { transform: 'translate(0px, 0px) scale(1)', offset: 0 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.08)`, offset: 0.42 },
+      { transform: `translate(${dx * 0.65}px, ${dy * 0.65}px) scale(0.95)`, offset: 0.56 },
+      { transform: 'translate(0px, 0px) scale(1)', offset: 1 }
+    ], {
+      duration: 460,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+    });
+    anim.onfinish = () => {
+      attackerPiece.classList.remove('attacking');
+      if(guardianPiece) guardianPiece.classList.remove('shield-hit');
+      animating = false;
+      onDone();
+    };
+  } else {
+    setTimeout(() => {
+      attackerPiece.classList.remove('attacking');
+      if(guardianPiece) guardianPiece.classList.remove('shield-hit');
+      animating = false;
+      onDone();
+    }, 460);
+  }
 }
+
 function render(){
   boardEl.innerHTML='';
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
@@ -252,64 +943,177 @@ function render(){
     let p=board[r][c];
     if(p){
       let piece=document.createElement('div');
-      piece.className=`piece ${p.team} ${p.front?'front':'back'}`;
+      let specClass = p.special ? 'special' : '';
+      let shieldBrokenClass = (p.special && p.special.id === 'guardian' && p.special.shield === 0) ? 'shield-broken' : '';
+      piece.className=`piece ${p.team} ${p.front?'front':'back'} ${specClass} ${shieldBrokenClass}`;
+      if(p.special){
+        let ab = ABILITIES.find(a=>a.id===p.special.id);
+        piece.innerHTML = ab.svg;
+        piece.title = `[${formatCoord(r,c)}] ${ab.name}: ${ab.desc}${p.special.id==='guardian' ? (p.special.shield ? ' (방어막 활성)' : ' (방어막 소모됨)') : ''}`;
+      } else {
+        piece.title = `[${formatCoord(r,c)}] ${p.team==='blue'?'파랑':'빨강'} ${p.front?'앞면':'뒷면'}`;
+      }
       cell.appendChild(piece);
     }
     cell.addEventListener('click',()=>clickCell(r,c));
     boardEl.appendChild(cell);
   }
+
   const currentCount=count(turn);
   let turnText=gameOver?'게임 종료':`${turn==='blue'?'파랑':'빨강'}의 차례${currentCount===1?' · NON FLIP':''}`;
   if(aiThinking && turn==='red') turnText+=' · AI 생각 중';
   if(mutualNonFlipActive && !gameOver) turnText+=` · 무승부 카운트 ${mutualNonFlipTurns}/10`;
   turnEl.textContent=turnText;
   countsEl.textContent=`파랑 ${count('blue')} · 빨강 ${count('red')}`;
-  flipBtn.disabled=gameOver||!selected||count(turn)===1||isAITurn();
-  document.getElementById('cancel').disabled=!selected||isAITurn();
-  logEl.innerHTML=logs.slice(-12).map(x=>`• ${x}`).join('<br>');
+  
+  flipBtn.disabled=gameOver||animating||!selected||count(turn)===1||isAITurn()||activeSkill!==null;
+  document.getElementById('cancel').disabled=animating||!selected||isAITurn();
+  
+  updateSkillButtons();
+
+  logEl.innerHTML=logs.slice(-14).map(x=>`• ${x}`).join('<br>');
+  logEl.scrollTop = logEl.scrollHeight;
   updateModeInfo();
 }
+
+function updateSkillButtons(){
+  let p = selected ? board[selected.r][selected.c] : null;
+  let currentUsedTeleport = turn === 'blue' ? teleportUsed.blue : teleportUsed.red;
+  let currentUsedProphet = turn === 'blue' ? prophetUsed.blue : prophetUsed.red;
+  
+  skillTeleport.disabled = gameOver || animating || !selected || isAITurn() || currentUsedTeleport || !p || !p.special || p.special.id !== 'teleporter';
+  skillProphet.disabled = gameOver || animating || !selected || isAITurn() || currentUsedProphet || !p || !p.special || p.special.id !== 'prophet';
+
+  if(activeSkill === 'teleport') skillTeleport.classList.add('active');
+  else skillTeleport.classList.remove('active');
+
+  if(activeSkill === 'prophet') skillProphet.classList.add('active');
+  else skillProphet.classList.remove('active');
+}
+
+skillTeleport.onclick = () => {
+  if(animating) return;
+  if(activeSkill === 'teleport') {
+    activeSkill = null;
+    legal = moves(selected.r, selected.c, board[selected.r][selected.c]);
+    msg.textContent = '차원술사 순간이동을 취소했습니다.';
+  } else {
+    activeSkill = 'teleport';
+    legal = moves(selected.r, selected.c, board[selected.r][selected.c]);
+    msg.textContent = '차원술사 순간이동: 보드 위의 원하는 빈 칸을 선택하세요.';
+  }
+  render();
+};
+
+skillProphet.onclick = () => {
+  if(animating) return;
+  if(activeSkill === 'prophet') {
+    activeSkill = null;
+    legal = moves(selected.r, selected.c, board[selected.r][selected.c]);
+    msg.textContent = '예언자 이동+플립을 취소했습니다.';
+  } else {
+    activeSkill = 'prophet';
+    legal = moves(selected.r, selected.c, board[selected.r][selected.c]);
+    msg.textContent = '예언자 이동+플립: 이동 시 동시에 플립(면 전환)이 적용됩니다.';
+  }
+  render();
+};
+
 function isAITurn(){return gameMode==='ai' && turn==='red'}
+
 function clickCell(r,c){
-  if(gameOver||isAITurn()) return;
+  if(gameOver||isAITurn()||animating) return;
   let p=board[r][c];
   if(selected){
     let m=legal.find(x=>x.r===r&&x.c===c);
     if(m){
-      let mover=board[selected.r][selected.c];
-      board[r][c]=mover;
-      board[selected.r][selected.c]=null;
-      let captured=m.capture;
+      const fromR = selected.r, fromC = selected.c;
+      const fromCoord = formatCoord(fromR, fromC);
+      const toCoord = formatCoord(r, c);
+      let mover=board[fromR][fromC];
+      const moverDesc = describePiece(mover);
+      let target = board[r][c];
+      let captured = Boolean(m.capture && target && target.team !== mover.team);
       let team=turn;
-      selected=null;legal=[];
-      logs.push(`${team==='blue'?'파랑':'빨강'} 이동${captured?' · 상대 말 잡기':''}`);
+
+      // 실제 적 수호자 칸으로 직접 공격 이동한 경우에만 수호자 방어 발동
+      if(captured && target.special && target.special.id === 'guardian' && target.special.shield > 0){
+        const targetDesc = describePiece(target);
+        msg.textContent = `${toCoord}의 수호자가 공격을 방어했습니다! (방어막 소모)`;
+        animateGuardianBounce(fromR, fromC, r, c, () => {
+          target.special.shield = 0;
+          logs.push(`${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 공격했으나 방어막에 막혀 ${fromCoord}로 되돌아갔습니다.`);
+          finishMove();
+        });
+        return;
+      }
+
+      const targetDesc = captured ? describePiece(target) : null;
+      board[r][c]=mover;
+      board[fromR][fromC]=null;
+
+      let logMsg = '';
+      if(activeSkill === 'teleport'){
+        logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}로 순간이동했습니다.`;
+        if(team==='blue') teleportUsed.blue = true;
+        else teleportUsed.red = true;
+      } else if(activeSkill === 'prophet'){
+        mover.front = !mover.front;
+        if(captured){
+          logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 잡고 플립했습니다.`;
+        } else {
+          logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}로 이동하며 플립했습니다.`;
+        }
+        if(team==='blue') prophetUsed.blue = true;
+        else prophetUsed.red = true;
+      } else if(captured){
+        logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 잡았습니다.`;
+        if(mover.special && mover.special.id === 'berserker'){
+          mover.front = !mover.front;
+          logMsg += ' (광전사 반대 면 전환)';
+        }
+      } else {
+        logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}로 이동했습니다.`;
+      }
+
+      selected=null;legal=[];activeSkill=null;
+      logs.push(logMsg);
       finishMove();
       return;
     }
     if(p&&p.team===turn){select(r,c);return;}
-    selected=null;legal=[];msg.textContent='이동할 수 없는 칸입니다. 말을 다시 선택하세요.';render();return;
+    selected=null;legal=[];activeSkill=null;msg.textContent='이동할 수 없는 칸입니다. 말을 다시 선택하세요.';render();return;
   }
   if(p&&p.team===turn) select(r,c);
   else msg.textContent='자신의 말만 선택할 수 있습니다.';
 }
+
 function select(r,c){
   selected={r,c};
-  legal=moves(r,c,board[r][c]);
-  msg.textContent=board[r][c].front?'앞면 말: 직선으로 최대 2칸 이동':'뒷면 말: 대각선으로 최대 2칸 이동';
+  activeSkill=null;
+  let p = board[r][c];
+  legal=moves(r,c,p);
+  let abText = p.special ? `[${formatCoord(r,c)} · ${ABILITIES.find(a=>a.id===p.special.id).name}${p.special.id==='guardian'?(p.special.shield?'·방어막ON':'·방어막소모'):''}] ` : `[${formatCoord(r,c)}] `;
+  msg.textContent=abText + (p.front?'앞면 말: 직선 이동':'뒷면 말: 대각선 이동');
   render();
 }
+
 flipBtn.addEventListener('click',()=>{
-  if(!selected||gameOver||count(turn)===1||isAITurn()) return;
+  if(!selected||gameOver||animating||count(turn)===1||isAITurn()) return;
+  const fromCoord = formatCoord(selected.r, selected.c);
   let p=board[selected.r][selected.c];
+  const moverDesc = describePiece(p);
   p.front=!p.front;
-  logs.push(`${turn==='blue'?'파랑':'빨강'} 플립`);
-  selected=null;legal=[];
+  logs.push(`${fromCoord}에 있던 ${moverDesc}이 플립했습니다.`);
+  selected=null;legal=[];activeSkill=null;
   finishMove();
 });
+
 document.getElementById('cancel').addEventListener('click',()=>{
-  if(isAITurn()) return;
-  selected=null;legal=[];msg.textContent='선택을 취소했습니다.';render();
+  if(isAITurn()||animating) return;
+  selected=null;legal=[];activeSkill=null;msg.textContent='선택을 취소했습니다.';render();
 });
+
 document.getElementById('restart').addEventListener('click',init);
 
 function declareDraw(){
@@ -318,6 +1122,7 @@ function declareDraw(){
   logs.push('무승부! NON FLIP 10수 경과');
   render();
 }
+
 function updateMutualNonFlip(){
   const blueOne=count('blue')===1, redOne=count('red')===1;
   if(blueOne && redOne){
@@ -337,18 +1142,55 @@ function updateMutualNonFlip(){
   }
   return false;
 }
+
+// 특정 보드 상태에서 defender 팀이 마지막 1개 말(NON FLIP)일 때,
+// attacker 팀 차례에 수비 말이 어디로 움직이든(또는 현재 자리에 머물든) 다음 수에 무조건 잡히는지 판정
+function isSquareCapturableBy(attackerTeam, targetR, targetC, b){
+  return getPieces(attackerTeam, b).some(({r, c, p}) =>
+    movesOnBoard(b, r, c, p).some(m => m.capture && m.r === targetR && m.c === targetC)
+  );
+}
+
 function checkFlipMateNotice(){
-  let remaining=count(turn);
-  if(remaining!==1) return '';
-  const only=getPieces(turn)[0];
-  const opponent=turn==='blue'?'red':'blue';
-  const opponentCanCapture=getPieces(opponent).some(({r,c,p})=>movesOnBoard(board,r,c,p).some(m=>m.r===only.r&&m.c===only.c));
-  if(opponentCanCapture){
-    logs.push(`${turn==='blue'?'파랑':'빨강'} FLIP MATE 상태!`);
-    return ' FLIP MATE! 상대가 다음 수에 마지막 말을 잡을 수 있습니다.';
+  // 현재 turn이 공격팀, 상대방(defender)이 수비팀일 때 수비팀이 NON FLIP(1개) 상태인지 검사
+  const attacker = turn;
+  const defender = attacker === 'blue' ? 'red' : 'blue';
+  if(count(defender) !== 1) return '';
+
+  const defenderPieces = getPieces(defender, board);
+  if(defenderPieces.length !== 1) return '';
+  const lastPiece = defenderPieces[0];
+
+  // 1) 현재 위치에서도 공격팀이 잡을 수 있는지 확인
+  const threatenedNow = isSquareCapturableBy(attacker, lastPiece.r, lastPiece.c, board);
+
+  // 2) 수비팀 마지막 말이 이동할 수 있는 모든 칸(도피처)을 시뮬레이션:
+  //    어느 칸으로 이동하든 공격팀 다음 수에 잡히는지 확인
+  const escapeMoves = movesOnBoard(board, lastPiece.r, lastPiece.c, lastPiece.p);
+  const allEscapeDoomed = escapeMoves.every(dest => {
+    const simBoard = cloneBoard(board);
+    // 도피 이동 적용(단, 상대 말 포획 이동은 수비 말 생존 시나리오가 아니므로 제외하거나 simBoard에 이동 반영)
+    if(dest.capture && simBoard[dest.r][dest.c] && simBoard[dest.r][dest.c].team === attacker){
+      const atkPiece = simBoard[dest.r][dest.c];
+      if(atkPiece.special && atkPiece.special.id === 'guardian' && atkPiece.special.shield > 0){
+        return true; // 수호자에 막혀 원래 자리에서 잡힐 수 있음
+      }
+    }
+    simBoard[dest.r][dest.c] = simBoard[lastPiece.r][lastPiece.c];
+    simBoard[lastPiece.r][lastPiece.c] = null;
+    return isSquareCapturableBy(attacker, dest.r, dest.c, simBoard);
+  });
+
+  // 현재 위협받고 있거나(또는 이동 가능한 모든 칸이 포획권이고 도피가 불가능한 경우)
+  // 수비 말이 어디로 움직이든 무조건 잡히는 외통 상태면 FLIP MATE!
+  if((threatenedNow || escapeMoves.length === 0) && allEscapeDoomed){
+    const defName = defender === 'blue' ? '파랑' : '빨강';
+    logs.push(`${defName} FLIP MATE! (${formatCoord(lastPiece.r, lastPiece.c)}의 마지막 말이 어디로 움직여도 포획 가능)`);
+    return ` FLIP MATE! ${defName}의 마지막 말(${formatCoord(lastPiece.r, lastPiece.c)})이 어디로 가도 잡히는 외통입니다.`;
   }
   return '';
 }
+
 function finishMove(){
   let other=turn==='blue'?'red':'blue';
   if(count(other)===0){
@@ -359,13 +1201,14 @@ function finishMove(){
     return;
   }
   turn=other;
-  selected=null;legal=[];
+  selected=null;legal=[];activeSkill=null;
   msg.textContent=`${turn==='blue'?'파랑':'빨강'} 차례입니다. 말 하나를 선택하세요.`;
   if(updateMutualNonFlip()) return;
   msg.textContent+=checkFlipMateNotice();
   render();
   maybeAITurn();
 }
+
 function runAI(){
   if(gameOver || !isAITurn()) return;
   aiThinking=true;
@@ -381,36 +1224,68 @@ function runAI(){
       return;
     }
     if(action.type==='flip'){
-      board[action.at.r][action.at.c].front=!board[action.at.r][action.at.c].front;
+      const coord = formatCoord(action.at.r, action.at.c);
+      const p = board[action.at.r][action.at.c];
+      const moverDesc = describePiece(p);
+      p.front=!p.front;
+      logs.push(`${coord}에 있던 ${moverDesc}이 플립했습니다.`);
+      finishMove();
     }else{
-      const mover=board[action.from.r][action.from.c];
-      board[action.to.r][action.to.c]=mover;
-      board[action.from.r][action.from.c]=null;
+      const fromR = action.from.r, fromC = action.from.c;
+      const toR = action.to.r, toC = action.to.c;
+      const fromCoord = formatCoord(fromR, fromC);
+      const toCoord = formatCoord(toR, toC);
+      let mover=board[fromR][fromC];
+      const moverDesc = describePiece(mover);
+      let target = board[toR][toC];
+      let captured = Boolean(action.capture && target && target.team !== mover.team);
+
+      if(captured && target.special && target.special.id === 'guardian' && target.special.shield > 0){
+        const targetDesc = describePiece(target);
+        msg.textContent = `${toCoord}의 파랑 수호자가 빨강 AI의 공격을 방어했습니다!`;
+        animateGuardianBounce(fromR, fromC, toR, toC, () => {
+          target.special.shield = 0;
+          logs.push(`${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 공격했으나 방어막에 막혀 ${fromCoord}로 되돌아갔습니다.`);
+          finishMove();
+        });
+        return;
+      }
+
+      const targetDesc = captured ? describePiece(target) : null;
+      board[toR][toC]=mover;
+      board[fromR][fromC]=null;
+
+      if(captured){
+        let logMsg = `${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 잡았습니다.`;
+        if(mover.special && mover.special.id === 'berserker'){
+          mover.front = !mover.front;
+          logMsg += ' (광전사 반대 면 전환)';
+        }
+        logs.push(logMsg);
+      } else {
+        logs.push(`${fromCoord}에 있던 ${moverDesc}이 ${toCoord}로 이동했습니다.`);
+      }
+      finishMove();
     }
-    logs.push(`빨강 AI ${formatAction(action)}`);
-    finishMove();
   },450);
 }
+
 function maybeAITurn(){
   if(isAITurn() && !gameOver){
     runAI();
   }
 }
+
 function updateModeInfo(){
-  if(gameMode==='pvp') modeInfo.textContent='현재 모드: 2인 대전';
-  else modeInfo.textContent=`현재 모드: AI 대전 (${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'})`;
+  if(gameMode==='pvp') modeInfo.textContent='현재 모드: 2인 대전 (양 팀 직접 편성)';
+  else modeInfo.textContent=`현재 모드: AI 대전 (${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'} · AI 전략 분석 편성)`;
 }
+
 modeButtons.forEach(btn=>btn.addEventListener('click',()=>{
-  modeButtons.forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
   const mode=btn.dataset.mode;
-  if(mode==='pvp'){
-    gameMode='pvp'; aiLevel=null;
-  }else{
-    gameMode='ai'; aiLevel=mode;
-  }
-  init();
+  startMatchWithModeSetup(mode);
 }));
+
 init();
 </script>
 </body>

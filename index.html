@@ -1173,6 +1173,7 @@ function render(){
 
   logEl.innerHTML=logs.slice(-14).map(x=>`• ${x}`).join('<br>');
   logEl.scrollTop = logEl.scrollHeight;
+  publishOnlineState();
   updateModeInfo();
 }
 

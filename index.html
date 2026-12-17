@@ -1488,7 +1488,8 @@ function maybeAITurn(){
 }
 
 function updateModeInfo(){
-  if(gameMode==='pvp') modeInfo.textContent='현재 모드: 2인 대전 (양 팀 직접 편성)';
+  if(gameMode==='online') modeInfo.textContent='현재 모드: 온라인 대전 (각자 특수말 6개 직접 편성)';
+  else if(gameMode==='pvp') modeInfo.textContent='현재 모드: 2인 대전 (양 팀 직접 편성)';
   else modeInfo.textContent=`현재 모드: AI 대전 (${aiLevel==='easy'?'쉬움':aiLevel==='medium'?'보통':'어려움'} · AI 전략 분석 편성)`;
 }
 
@@ -1636,7 +1637,7 @@ async function makeOnlineRoom(){
  if(error){onlineMyTeam=null;onlineStatus('방을 만들지 못했습니다: '+error.message,true);return;}
  onlineRoom=data;lastOnlineSnapshot=JSON.stringify(snap);
  document.getElementById('onlineRoomCode').value=code;
- onlineStatusEl.innerHTML='방이 만들어졌어! 친구에게 아래 코드를 알려줘.<div class="online-room-code">'+code+'</div>상대가 참가하면 자동으로 대전이 시작돼.';
+ onlineStatusEl.innerHTML='방이 만들어졌어! 친구에게 아래 코드를 알려줘.<div class="online-room-code">'+code+'</div>상대가 참가한 뒤 양쪽의 특수말 편성이 끝나면 대전이 시작돼.';
  await subscribeOnlineRoom(data);
  document.body.dataset.started='yes';document.getElementById('gameMain').style.display='grid';
  render();

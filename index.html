@@ -220,10 +220,11 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  <section class="account-panel">
   <h2>FLIP 계정</h2>
   <div class="auth-fields" id="authFields">
-   <input id="authUsername" type="text" maxlength="20" placeholder="닉네임 (회원가입 시)" autocomplete="nickname">
-   
-   <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+   <input id="authUsername" type="text" maxlength="20" placeholder="닉네임 (회원가입 시 입력)" autocomplete="nickname">
+   <input id="authEmail" type="email" maxlength="254" placeholder="이메일 주소" autocomplete="email">
+   <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password">
   </div>
+  <p class="auth-hint">회원가입 후 이메일로 전송된 인증 링크를 눌러야 로그인할 수 있습니다. 로그인할 때는 이메일과 비밀번호를 입력하세요.</p>
   <div class="auth-actions" id="authActions">
    <button id="signUpBtn" type="button">회원가입</button>
    <button id="signInBtn" type="button" class="secondary">로그인</button>
@@ -401,24 +402,50 @@ async function refreshLeaderboard(){
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function signUp(){
   const username=document.getElementById('authUsername').value.trim();
+  const email=document.getElementById('authEmail').value.trim().toLowerCase();
   const password=document.getElementById('authPassword').value;
   if(!username || username.length<2){setAuthStatus('닉네임을 2자 이상 입력해 주세요.',true);return;}
   if(!/^[a-zA-Z0-9_가-힣]{2,20}$/.test(username)){setAuthStatus('닉네임은 한글/영문/숫자/_만 사용할 수 있어요.',true);return;}
+  if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){setAuthStatus('올바른 이메일 주소를 입력해 주세요.',true);return;}
   if(!password || password.length<6){setAuthStatus('비밀번호는 6자 이상 입력해 주세요.',true);return;}
-  const email=username.toLowerCase()+'@flip-user.example.com';
-  const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username}}});
-  if(error){setAuthStatus(friendlyAuthError(error),true);return;}
-  if(data.session){currentUser=data.user;await loadProfile();renderAuth();await refreshLeaderboard();}
-  else setAuthStatus('가입 요청이 접수됐어요. Supabase에서 이메일 확인을 끈 경우 바로 로그인할 수 있어요.');
+  setAuthStatus('회원가입을 처리하고 있습니다...');
+  try{
+    const {data,error}=await supabaseClient.auth.signUp({
+      email,password,
+      options:{
+        data:{username},
+        emailRedirectTo:'https://ati-all.github.io/flip/'
+      }
+    });
+    if(error){setAuthStatus(friendlyAuthError(error),true);return;}
+    if(data.session){
+      currentUser=data.user;
+      await loadProfile();
+      renderAuth();
+      await refreshLeaderboard();
+      setAuthStatus('회원가입과 이메일 인증이 완료됐습니다!');
+    }else{
+      setAuthStatus('인증 메일을 보냈습니다! 받은 편지함 또는 스팸함에서 FLIP 인증 메일을 열고 인증 링크를 눌러 주세요.');
+    }
+  }catch(error){
+    setAuthStatus('회원가입 중 오류가 발생했습니다: '+friendlyAuthError(error),true);
+  }
 }
 async function signIn(){
-  const username=document.getElementById('authUsername').value.trim();
+  const email=document.getElementById('authEmail').value.trim().toLowerCase();
   const password=document.getElementById('authPassword').value;
-  if(!username || !password){setAuthStatus('닉네임과 비밀번호를 입력해 주세요.',true);return;}
-  const email=username.toLowerCase()+'@flip-user.example.com';
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-  if(error){setAuthStatus(friendlyAuthError(error),true);return;}
-  currentUser=data.user;await loadProfile();renderAuth();await refreshLeaderboard();
+  if(!email || !password){setAuthStatus('이메일과 비밀번호를 입력해 주세요.',true);return;}
+  setAuthStatus('로그인 중입니다...');
+  try{
+    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error){setAuthStatus(friendlyAuthError(error),true);return;}
+    currentUser=data.user;
+    await loadProfile();
+    renderAuth();
+    await refreshLeaderboard();
+  }catch(error){
+    setAuthStatus('로그인 중 오류가 발생했습니다: '+friendlyAuthError(error),true);
+  }
 }
 async function signOut(){
   const {error}=await supabaseClient.auth.signOut();

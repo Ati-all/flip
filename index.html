@@ -1650,12 +1650,17 @@ async function subscribeOnlineRoom(room){
     if(row.game_state && JSON.stringify(row.game_state)!==lastOnlineSnapshot) applyOnlineSnapshot(row.game_state);
     if(row.status==='finished'){
       const result=row.game_state?.result;
-      const outcome=result?.winner ? (result.winner==='blue'?'파랑':'빨강')+' 승리' : '무승부';
-      supabaseClient.rpc('record_online_flip_result',{p_room_id:row.id}).then(async ({error})=>{if(error) onlineStatus('랭킹 기록 오류: '+error.message,true);else await refreshLeaderboard();});
-      exitOnlineRoom(outcome+(result?.reason?' · '+result.reason:'')+' · 대전이 종료되어 방에서 나왔습니다.');
+      if(result?.winner || result?.reason==='draw'){
+        const outcome=result?.winner ? (result.winner==='blue'?'파랑':'빨강')+' 승리' : '무승부';
+        supabaseClient.rpc('record_online_flip_result',{p_room_id:row.id}).then(async ({error})=>{if(error) onlineStatus('랭킹 기록 오류: '+error.message,true);else await refreshLeaderboard();});
+        exitOnlineRoom(outcome+(result?.reason?' · '+result.reason:'')+' · 대전이 종료되어 방에서 나왔습니다.');
+      }else{
+        exitOnlineRoom('상대가 방을 나갔거나 대기방이 취소됐어. 온라인 대전 메뉴로 돌아왔어.');
+      }
       return;
     }
     if(row.status==='playing' && row.guest_id && !onlineSetupOpened){
+      if(quickQueueActive){enterQuickQueueMatch(row);return;}
       onlineSetupOpened=true;
       if(!onlineMyTeam) onlineMyTeam=row.host_id===currentUser?.id?'blue':'red';
       openJoinedOnlineRoom(row,onlineMyTeam);

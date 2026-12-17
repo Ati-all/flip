@@ -1589,6 +1589,12 @@ function startOnlineHeartbeat(){
   if(error||!data)return;
   if(data.status==='finished'){if(!onlineFinishing) await exitOnlineRoom('상대가 방을 나갔거나 연결이 종료됐어. 온라인 대전 메뉴로 돌아왔어.');return;}
   onlineRoom=data;
+  if(data.status==='playing' && data.guest_id && !onlineSetupOpened){
+   if(quickQueueActive){await enterQuickQueueMatch(data);return;}
+   onlineSetupOpened=true;
+   await openJoinedOnlineRoom(data,onlineMyTeam||(data.host_id===currentUser?.id?'blue':'red'));
+   return;
+  }
   const otherSeen=onlineMyTeam==='blue'?data.guest_seen_at:data.host_seen_at;
   const otherExists=onlineMyTeam==='blue'?!!data.guest_id:!!data.host_id;
   if(data.status==='playing'&&otherExists&&otherSeen&&Date.now()-new Date(otherSeen).getTime()>40000) onlineStatusEl.innerHTML='<span class="online-disconnect-note">상대의 접속이 끊긴 것 같아. 온라인 방 나가기를 눌러 나갈 수 있어.</span>';

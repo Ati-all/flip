@@ -445,7 +445,7 @@ function applyFlipLanguage(lang){
 const languageSelectEl=document.getElementById('languageSelect');
 let savedFlipLanguage='ko';try{savedFlipLanguage=localStorage.getItem('flip-language')||'ko';}catch(_){}
 languageSelectEl.value=FLIP_LANG[savedFlipLanguage]?savedFlipLanguage:'ko';
-languageSelectEl.addEventListener('change',()=>applyFlipLanguage(languageSelectEl.value));
+languageSelectEl.addEventListener('change',()=>{applyFlipLanguage(languageSelectEl.value);loadPublicAnnouncements();});
 applyFlipLanguage(languageSelectEl.value);
 
 const authStatusEl = document.getElementById('authStatus');
@@ -529,7 +529,6 @@ async function submitFlipSupport(){
  if(error){status.textContent='문의 접수 실패: '+error.message;return;}
  document.getElementById('supportSubject').value='';document.getElementById('supportMessage').value='';
  status.textContent='문의가 접수되었습니다. 확인 후 처리할게요.';
- await logFlipEvent('support_submitted',{});
 }
 
 function renderAuth(){
@@ -1664,6 +1663,7 @@ function showPage(page){
  accountPage.style.display=page==='account'||page==='ranking'?'grid':'none';
  adminPage.style.display=page==='admin'&&currentIsAdmin?'block':'none';
  battlePage.style.display=page==='battle'?'block':'none';
+ document.getElementById('announcementFeed').style.display=page==='battle'?'block':'none';
  if(page==='admin'&&currentIsAdmin)loadAdminDashboard();
  gameMain.style.display=page==='battle'&&document.body.dataset.started==='yes'?'grid':'none';
  if(page==='account'){document.querySelector('.account-panel').style.display='block';document.querySelector('.rank-panel').style.display='none';}

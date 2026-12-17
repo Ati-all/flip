@@ -1551,8 +1551,8 @@ document.getElementById('surrender').addEventListener('click',()=>{
  gameOver=true;
  logs.push((onlineMyTeam==='blue'?'파랑':'빨강')+' 항복 · '+(winner==='blue'?'파랑':'빨강')+' 승리');
  msg.textContent='항복했습니다. 상대가 승리했습니다.';
- render();
  completeOnlineMatch(winner,'상대 플레이어 항복');
+ render();
 });
 function onlineSnapshot(){
  return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns};

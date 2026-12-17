@@ -207,6 +207,36 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 #onlineRoomCode{padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;max-width:240px}
 #onlineStatus{margin-top:12px;color:#475569;font-size:14px;min-height:20px}\n#onlinePanel .home-actions button{border:0;border-radius:9px;padding:12px 16px;background:#e8edf4;color:#203047;font-weight:800;cursor:pointer}\n#onlinePanel .home-actions button:first-child{background:#087f72;color:#fff}\n#onlinePanel .home-actions button:disabled{opacity:.45;cursor:not-allowed}\n.online-room-code{font-size:22px;font-weight:900;letter-spacing:4px;color:#087f72;margin:8px 0}
 .online-screen h3{margin:18px 0 6px}.online-screen .home-actions{align-items:center}#quickMatchCountdown{font-size:30px;letter-spacing:1px}#onlineRoomCode{width:180px}#leaveOnlineRoom{display:none;background:#fee2e2;color:#991b1b;font-weight:900}.online-disconnect-note{color:#b42318;font-weight:800}
+.language-picker{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;color:#475569;font-weight:800}
+.language-picker select{padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#203047;font:inherit}
+.site-footer{max-width:1050px;margin:24px auto 18px;padding:14px 16px;text-align:center;color:#64748b;font-size:13px;border-top:1px solid #dce3ed}
+.site-footer a{color:#2563eb;font-weight:800;text-decoration:none}
+.support-box{margin-top:16px;padding-top:12px;border-top:1px solid #e2e8f0;display:grid;gap:8px}
+.support-box h3{font-size:14px;margin:0}
+.support-box input,.support-box textarea,.announcement-form input,.announcement-form textarea,.announcement-form select{width:100%;min-width:0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical}
+.support-box button,.announcement-form button,.admin-heading button{border:0;border-radius:8px;padding:10px 13px;background:#2563eb;color:#fff;font-weight:800;cursor:pointer}
+#supportStatus,#adminStatus{font-size:12px;color:#64748b;min-height:16px;margin:0}
+.admin-panel{max-width:1100px}
+.admin-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-heading h2{margin:0}.admin-heading p{color:#64748b;margin:5px 0 0;font-size:13px}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.admin-stat{background:#f1f5f9;border-radius:10px;padding:12px}.admin-stat strong{display:block;font-size:23px}.admin-stat span{font-size:12px;color:#64748b}
+.admin-section{margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0}
+.admin-section h3{margin:0 0 9px;font-size:16px}
+.admin-hint{font-size:12px;color:#64748b;margin:0 0 8px}
+.admin-table-wrap{overflow:auto;max-width:100%}
+.admin-table{width:100%;border-collapse:collapse;font-size:12px;min-width:640px}
+.admin-table th,.admin-table td{padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+.admin-table th{background:#f8fafc;color:#475569;white-space:nowrap}
+.announcement-form{display:grid;grid-template-columns:1fr 140px;gap:8px}
+.announcement-form textarea{grid-column:1/-1}.announcement-form button{grid-column:1/-1}
+.admin-announcement,.admin-ticket{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:10px;margin-top:8px;font-size:12px}
+.admin-ticket select{margin-top:8px;padding:7px;border:1px solid #cbd5e1;border-radius:7px}
+.announcement-feed{max-width:1050px;margin:10px auto;padding:0 12px}
+.public-announcement{padding:10px 13px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:7px;font-size:13px}
+.public-announcement.important{background:#fff7ed;border-color:#fed7aa}.public-announcement.maintenance{background:#fef2f2;border-color:#fecaca}
+.public-announcement strong{display:block;margin-bottom:3px}
+@media(max-width:700px){.admin-stats{grid-template-columns:1fr 1fr}.announcement-form{grid-template-columns:1fr}.announcement-form textarea,.announcement-form button{grid-column:1}.language-picker{margin-left:0;width:100%;justify-content:flex-end}}
 @media(max-width:700px){.home-panel{margin:12px}.home-choice{width:100%}}
 </style>
 </head>
@@ -214,44 +244,63 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 <header><h1>FLIP</h1><p>한 수로 뒤집고, 움직이고, 상대의 모든 말을 제거하라.</p></header>
 
 <nav class="top-menu" aria-label="메인 메뉴">
- <button class="menu-btn active" data-page="battle">대전</button>
- <button class="menu-btn" data-page="account">로그인 / 회원가입</button>
- <button class="menu-btn" data-page="ranking">랭킹</button>
+ <button class="menu-btn active" data-page="battle" data-i18n="navBattle">대전</button>
+ <button class="menu-btn" data-page="account" data-i18n="navAccount">로그인 / 회원가입</button>
+ <button class="menu-btn" data-page="ranking" data-i18n="navRanking">랭킹</button>
+ <button class="menu-btn" id="adminMenuBtn" data-page="admin" data-i18n="navAdmin" style="display:none">관리자</button>
+ <label class="language-picker"><span data-i18n="language">언어</span><select id="languageSelect" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select></label>
 </nav>
 <section class="account-wrap" id="accountPage" aria-label="계정 및 랭킹" style="display:none">
  <section class="account-panel">
-  <h2>FLIP 계정</h2>
+  <h2 data-i18n="accountTitle">FLIP 계정</h2>
   <div class="auth-fields" id="authFields">
    <input id="authUsername" type="text" maxlength="20" placeholder="닉네임 (회원가입 시 입력)" autocomplete="nickname">
    <input id="authEmail" type="email" maxlength="254" placeholder="이메일 주소" autocomplete="email">
    <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="new-password">
   </div>
-  <p class="auth-hint">이메일 인증 없이 회원가입 즉시 로그인됩니다. 로그인할 때는 이메일과 비밀번호를 입력하세요.</p>
+  <p class="auth-hint" id="authHint">이메일 인증 없이 회원가입 즉시 로그인됩니다. 로그인할 때는 이메일과 비밀번호를 입력하세요.</p>
   <div class="auth-actions" id="authActions">
-   <button id="signUpBtn" type="button">회원가입</button>
-   <button id="signInBtn" type="button" class="secondary">로그인</button>
+   <button id="signUpBtn" type="button" data-i18n="signup">회원가입</button>
+   <button id="signInBtn" type="button" class="secondary" data-i18n="signin">로그인</button>
   </div>
   <div class="auth-actions" id="signedInActions" style="display:none">
-   <button id="signOutBtn" type="button" class="secondary">로그아웃</button>
+   <button id="signOutBtn" type="button" class="secondary" data-i18n="logout">로그아웃</button>
   </div>
   <div id="authStatus" aria-live="polite">로그인하면 온라인 대전 승패가 랭킹에 기록됩니다.</div>
+  <div class="support-box">
+   <h3 data-i18n="supportTitle">건의사항 / 문의 보내기</h3>
+   <input id="supportSubject" maxlength="120" placeholder="제목" data-i18n-placeholder="supportSubject">
+   <textarea id="supportMessage" maxlength="3000" rows="3" placeholder="건의사항이나 문의 내용을 적어 주세요." data-i18n-placeholder="supportMessage"></textarea>
+   <button id="sendSupportBtn" type="button" data-i18n="supportSend">문의 접수</button>
+   <p id="supportStatus" aria-live="polite"></p>
+  </div>
  </section>
  <section class="rank-panel">
-  <h2>온라인 대전 랭킹</h2>
-  <p class="rank-caption">온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.</p>
+  <h2 data-i18n="rankTitle">온라인 대전 랭킹</h2>
+  <p class="rank-caption" data-i18n="rankDesc">온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.</p>
   <div id="rankList"><div class="rank-empty">랭킹을 불러오는 중...</div></div>
  </section>
 </section>
+<section id="adminPage" class="home-panel admin-panel" style="display:none">
+ <div class="admin-heading"><div><h2 data-i18n="adminTitle">FLIP 관리자 센터</h2><p data-i18n="adminDesc">계정, 활동 로그, 문의 및 서버 공지를 관리합니다.</p></div><button id="adminRefreshBtn" type="button" data-i18n="refresh">새로고침</button></div>
+ <div class="admin-stats" id="adminStats"></div>
+ <section class="admin-section"><h3 data-i18n="accountsTitle">가입 계정 검토</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="username">닉네임</th><th>Email</th><th data-i18n="joined">가입일</th><th data-i18n="lastLogin">최근 접속</th><th data-i18n="games">전적</th></tr></thead><tbody id="adminAccounts"></tbody></table></div></section>
+ <section class="admin-section"><h3 data-i18n="logsTitle">활동 로그</h3><p class="admin-hint" data-i18n="logsHint">최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="time">시간</th><th>Email</th><th data-i18n="activity">활동</th><th data-i18n="details">상세</th></tr></thead><tbody id="adminLogs"></tbody></table></div></section>
+ <section class="admin-section"><h3 data-i18n="announcementTitle">서버 공지 작성</h3><div class="announcement-form"><input id="announcementTitle" maxlength="120" placeholder="공지 제목"><select id="announcementLevel"><option value="info">일반</option><option value="important">중요</option><option value="maintenance">점검</option></select><textarea id="announcementBody" maxlength="3000" rows="3" placeholder="공지 내용을 입력하세요."></textarea><button id="publishAnnouncementBtn" type="button" data-i18n="publish">공지 게시</button></div><div id="adminAnnouncements"></div></section>
+ <section class="admin-section"><h3 data-i18n="supportInbox">문의 / 건의사항 접수함</h3><div id="adminSupport"></div></section>
+ <p id="adminStatus" aria-live="polite"></p>
+</section>
+<section class="announcement-feed" id="announcementFeed" aria-live="polite"></section>
 <section id="battlePage">
  <section class="home-panel" id="battleChooser">
-  <h2>FLIP 대전 선택</h2>
-  <p>어떤 방식으로 대전할까요?</p>
+  <h2 data-i18n="battleTitle">FLIP 대전 선택</h2>
+  <p data-i18n="battleQuestion">어떤 방식으로 대전할까요?</p>
   <div class="home-actions">
-   <button class="home-choice" data-home-mode="pvp">2인 대전</button>
-   <button class="home-choice" data-home-mode="easy">AI 대전 · 쉬움</button>
-   <button class="home-choice" data-home-mode="medium">AI 대전 · 보통</button>
-   <button class="home-choice" data-home-mode="hard">AI 대전 · 어려움</button>
-   <button class="home-choice online" id="openOnline">온라인 대전</button>
+   <button class="home-choice" data-home-mode="pvp" data-i18n="pvp">2인 대전</button>
+   <button class="home-choice" data-home-mode="easy" data-i18n="easy">AI 대전 · 쉬움</button>
+   <button class="home-choice" data-home-mode="medium" data-i18n="medium">AI 대전 · 보통</button>
+   <button class="home-choice" data-home-mode="hard" data-i18n="hard">AI 대전 · 어려움</button>
+   <button class="home-choice online" id="openOnline" data-i18n="online">온라인 대전</button>
   </div>
  </section>
  <section class="home-panel" id="onlinePanel" style="display:none">
@@ -328,6 +377,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  <h2 style="margin-top:16px">기록</h2><div id="log">게임 시작! 특수말 편성을 진행합니다.</div>
 </aside>
 </main>
+<footer class="site-footer"><span data-i18n="contactLabel">건의사항이나 문의</span>: <a href="mailto:flipspecial1218@gmail.com">flipspecial1218@gmail.com</a></footer>
 
 <!-- 특수말 편성 모달 -->
 <div class="modal-overlay" id="setupModal">
@@ -365,6 +415,39 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 let currentUser = null;
 let currentProfile = null;
 let resultRecorded = false;
+let currentIsAdmin = false;
+
+/* FLIP 다국어: 한국어/영어/일본어 */
+const FLIP_LANG = {
+ ko:{navBattle:'대전',navAccount:'로그인 / 회원가입',navRanking:'랭킹',navAdmin:'관리자',language:'언어',
+ accountTitle:'FLIP 계정',signup:'회원가입',signin:'로그인',logout:'로그아웃',rankTitle:'온라인 대전 랭킹',rankDesc:'온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.',
+ supportTitle:'건의사항 / 문의 보내기',supportSubject:'제목',supportMessage:'건의사항이나 문의 내용을 적어 주세요.',supportSend:'문의 접수',contactLabel:'건의사항이나 문의',
+ adminTitle:'FLIP 관리자 센터',adminDesc:'계정, 활동 로그, 문의 및 서버 공지를 관리합니다.',refresh:'새로고침',accountsTitle:'가입 계정 검토',username:'닉네임',joined:'가입일',lastLogin:'최근 접속',games:'전적',logsTitle:'활동 로그',logsHint:'최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.',time:'시간',activity:'활동',details:'상세',announcementTitle:'서버 공지 작성',publish:'공지 게시',supportInbox:'문의 / 건의사항 접수함',
+ battleTitle:'FLIP 대전 선택',battleQuestion:'어떤 방식으로 대전할까요?',pvp:'2인 대전',easy:'AI 대전 · 쉬움',medium:'AI 대전 · 보통',hard:'AI 대전 · 어려움',online:'온라인 대전',announcementEmpty:'등록된 서버 공지가 없습니다.'},
+ en:{navBattle:'Play',navAccount:'Sign in / Sign up',navRanking:'Leaderboard',navAdmin:'Admin',language:'Language',
+ accountTitle:'FLIP Account',signup:'Sign up',signin:'Sign in',logout:'Sign out',rankTitle:'Online Leaderboard',rankDesc:'Only online match wins, losses, and draws are counted. Local and AI matches are excluded.',
+ supportTitle:'Send feedback / Contact',supportSubject:'Subject',supportMessage:'Write your suggestion or question here.',supportSend:'Submit request',contactLabel:'Feedback or contact',
+ adminTitle:'FLIP Admin Center',adminDesc:'Review accounts, activity logs, support requests, and server announcements.',refresh:'Refresh',accountsTitle:'Registered accounts',username:'Username',joined:'Joined',lastLogin:'Last seen',games:'Record',logsTitle:'Activity logs',logsHint:'Recent sign-ups, logins, match records, support requests, and announcement activity.',time:'Time',activity:'Activity',details:'Details',announcementTitle:'Publish server announcement',publish:'Publish',supportInbox:'Support inbox',
+ battleTitle:'Choose a FLIP match',battleQuestion:'Choose your game mode',pvp:'Local 2-player',easy:'AI · Easy',medium:'AI · Normal',hard:'AI · Hard',online:'Online match',announcementEmpty:'No server announcements yet.'},
+ ja:{navBattle:'対戦',navAccount:'ログイン / 新規登録',navRanking:'ランキング',navAdmin:'管理者',language:'言語',
+ accountTitle:'FLIP アカウント',signup:'新規登録',signin:'ログイン',logout:'ログアウト',rankTitle:'オンラインランキング',rankDesc:'オンライン対戦の勝敗のみ集計します。ローカル対戦とAI対戦は含まれません。',
+ supportTitle:'ご意見・お問い合わせ',supportSubject:'件名',supportMessage:'ご意見やお問い合わせ内容を入力してください。',supportSend:'送信',contactLabel:'ご意見・お問い合わせ',
+ adminTitle:'FLIP 管理センター',adminDesc:'アカウント、操作ログ、お問い合わせ、サーバー告知を管理します。',refresh:'更新',accountsTitle:'登録アカウント',username:'ユーザー名',joined:'登録日',lastLogin:'最終アクセス',games:'戦績',logsTitle:'操作ログ',logsHint:'登録、ログイン、対戦記録、お問い合わせ、告知の履歴です。',time:'日時',activity:'操作',details:'詳細',announcementTitle:'サーバー告知を作成',publish:'告知を公開',supportInbox:'お問い合わせ一覧',
+ battleTitle:'FLIP 対戦を選択',battleQuestion:'対戦モードを選んでください',pvp:'2人対戦',easy:'AI · 易しい',medium:'AI · 普通',hard:'AI · 難しい',online:'オンライン対戦',announcementEmpty:'サーバー告知はありません。'}
+};
+function applyFlipLanguage(lang){
+ const chosen=FLIP_LANG[lang]?lang:'ko';
+ document.documentElement.lang=chosen==='ja'?'ja':chosen;
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;const value=FLIP_LANG[chosen][key];if(value)el.textContent=value;});
+ document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{const value=FLIP_LANG[chosen][el.dataset.i18nPlaceholder];if(value)el.placeholder=value;});
+ try{localStorage.setItem('flip-language',chosen);}catch(_){}
+}
+const languageSelectEl=document.getElementById('languageSelect');
+let savedFlipLanguage='ko';try{savedFlipLanguage=localStorage.getItem('flip-language')||'ko';}catch(_){}
+languageSelectEl.value=FLIP_LANG[savedFlipLanguage]?savedFlipLanguage:'ko';
+languageSelectEl.addEventListener('change',()=>applyFlipLanguage(languageSelectEl.value));
+applyFlipLanguage(languageSelectEl.value);
+
 const authStatusEl = document.getElementById('authStatus');
 const rankListEl = document.getElementById('rankList');
 const authFieldsEl = document.getElementById('authFields');
@@ -388,6 +471,67 @@ async function loadProfile(){
   if(error) throw error;
   currentProfile=data;
 }
+
+async function logFlipEvent(event,details={}){
+ if(!currentUser)return;
+ try{await supabaseClient.rpc('record_flip_activity',{p_event:event,p_details:details});}catch(_){}
+}
+async function refreshAdminAccess(){
+ currentIsAdmin=false;
+ if(currentUser){
+  const {data,error}=await supabaseClient.rpc('flip_is_admin');
+  currentIsAdmin=!error && data===true;
+ }
+ const adminBtn=document.getElementById('adminMenuBtn');
+ adminBtn.style.display=currentIsAdmin?'inline-flex':'none';
+ if(!currentIsAdmin && document.getElementById('adminPage').style.display!=='none') showPage('battle');
+}
+async function loadPublicAnnouncements(){
+ const feed=document.getElementById('announcementFeed');
+ if(!feed)return;
+ const {data,error}=await supabaseClient.from('flip_announcements').select('id,title,body,level,created_at').eq('published',true).order('created_at',{ascending:false}).limit(8);
+ if(error){feed.innerHTML='';return;}
+ if(!data?.length){feed.innerHTML='<div class="public-announcement">'+(FLIP_LANG[languageSelectEl.value].announcementEmpty||'')+'</div>';return;}
+ feed.innerHTML=data.map(a=>'<div class="public-announcement '+escapeHtml(a.level)+'"><strong>'+escapeHtml(a.title)+'</strong><span>'+escapeHtml(a.body).replace(/\n/g,'<br>')+'</span></div>').join('');
+}
+function dateLabel(value){return value?new Date(value).toLocaleString(languageSelectEl.value==='ja'?'ja-JP':languageSelectEl.value==='en'?'en-US':'ko-KR'):'—';}
+async function loadAdminDashboard(){
+ if(!currentUser || !currentIsAdmin){document.getElementById('adminStatus').textContent='관리자 권한이 필요합니다.';return;}
+ const status=document.getElementById('adminStatus');status.textContent='관리자 데이터를 불러오는 중...';
+ const {data,error}=await supabaseClient.rpc('admin_get_flip_dashboard');
+ if(error){status.textContent='관리자 정보를 불러오지 못했습니다: '+error.message;return;}
+ const accounts=data.accounts||[], logs=data.logs||[], support=data.support||[], announcements=data.announcements||[];
+ document.getElementById('adminStats').innerHTML=[
+  ['가입 계정',accounts.length],['최근 활동 로그',logs.length],['미처리 문의',support.filter(x=>x.status!=='closed').length]
+ ].map(x=>'<div class="admin-stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
+ document.getElementById('adminAccounts').innerHTML=accounts.map(a=>'<tr><td>'+escapeHtml(a.username||'—')+'</td><td>'+escapeHtml(a.email||'')+'</td><td>'+dateLabel(a.created_at)+'</td><td>'+dateLabel(a.last_sign_in_at)+'</td><td>'+a.games+'전 · '+a.wins+'승 '+a.losses+'패 '+a.draws+'무</td></tr>').join('')||'<tr><td colspan="5">계정이 없습니다.</td></tr>';
+ document.getElementById('adminLogs').innerHTML=logs.map(l=>'<tr><td>'+dateLabel(l.created_at)+'</td><td>'+escapeHtml(l.email||l.user_id||'—')+'</td><td>'+escapeHtml(l.event)+'</td><td>'+escapeHtml(JSON.stringify(l.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4">로그가 없습니다.</td></tr>';
+ document.getElementById('adminSupport').innerHTML=support.map(t=>'<div class="admin-ticket"><strong>'+escapeHtml(t.subject)+'</strong> · '+escapeHtml(t.email||'비회원')+' · '+dateLabel(t.created_at)+'<p>'+escapeHtml(t.message)+'</p><label>상태 <select data-ticket-id="'+t.id+'" class="ticket-status"><option value="open" '+(t.status==='open'?'selected':'')+'>접수</option><option value="reviewing" '+(t.status==='reviewing'?'selected':'')+'>검토 중</option><option value="closed" '+(t.status==='closed'?'selected':'')+'>완료</option></select></label></div>').join('')||'<p>접수된 문의가 없습니다.</p>';
+ document.getElementById('adminAnnouncements').innerHTML=announcements.map(a=>'<div class="admin-announcement"><strong>'+escapeHtml(a.title)+'</strong> · '+dateLabel(a.created_at)+'<p>'+escapeHtml(a.body)+'</p></div>').join('')||'<p>게시된 공지가 없습니다.</p>';
+ status.textContent='관리자 데이터 '+accounts.length+'개 계정 / '+logs.length+'개 로그를 불러왔습니다.';
+}
+async function publishFlipAnnouncement(){
+ if(!currentIsAdmin){alert('관리자 권한이 필요합니다.');return;}
+ const title=document.getElementById('announcementTitle').value.trim();
+ const body=document.getElementById('announcementBody').value.trim();
+ const level=document.getElementById('announcementLevel').value;
+ const {error}=await supabaseClient.rpc('admin_create_flip_announcement',{p_title:title,p_body:body,p_level:level});
+ if(error){document.getElementById('adminStatus').textContent='공지 게시 실패: '+error.message;return;}
+ document.getElementById('announcementTitle').value='';document.getElementById('announcementBody').value='';
+ document.getElementById('adminStatus').textContent='서버 공지를 게시했습니다.';
+ await Promise.all([loadAdminDashboard(),loadPublicAnnouncements()]);
+}
+async function submitFlipSupport(){
+ const status=document.getElementById('supportStatus');
+ if(!currentUser){status.textContent='문의 접수는 로그인 후 이용할 수 있습니다. 아래 이메일로도 문의할 수 있어요.';return;}
+ const subject=document.getElementById('supportSubject').value.trim(), message=document.getElementById('supportMessage').value.trim();
+ const {error}=await supabaseClient.rpc('submit_flip_support',{p_subject:subject,p_message:message});
+ if(error){status.textContent='문의 접수 실패: '+error.message;return;}
+ document.getElementById('supportSubject').value='';document.getElementById('supportMessage').value='';
+ status.textContent='문의가 접수되었습니다. 확인 후 처리할게요.';
+ await logFlipEvent('support_submitted',{});
+}
+
 function renderAuth(){
   const signed=!!currentUser;
   authFieldsEl.style.display=signed?'none':'grid';
@@ -427,6 +571,8 @@ async function signUp(){
     if(data.session){
       currentUser=data.user;
       await loadProfile();
+      await refreshAdminAccess();
+      await logFlipEvent('login',{source:'signup'});
       renderAuth();
       await refreshLeaderboard();
       setAuthStatus('회원가입이 완료됐어요! 바로 로그인되었습니다.');
@@ -447,6 +593,8 @@ async function signIn(){
     if(error){setAuthStatus(friendlyAuthError(error),true);return;}
     currentUser=data.user;
     await loadProfile();
+    await refreshAdminAccess();
+    await logFlipEvent('login',{});
     renderAuth();
     await refreshLeaderboard();
   }catch(error){
@@ -454,9 +602,10 @@ async function signIn(){
   }
 }
 async function signOut(){
+  await logFlipEvent('logout',{});
   const {error}=await supabaseClient.auth.signOut();
   if(error){setAuthStatus(friendlyAuthError(error),true);return;}
-  currentUser=null;currentProfile=null;renderAuth();await refreshLeaderboard();
+  currentUser=null;currentProfile=null;currentIsAdmin=false;await refreshAdminAccess();renderAuth();await refreshLeaderboard();
 }
 async function saveGameResult(result){
   if(resultRecorded || !currentUser || gameMode!=='pvp') return;
@@ -471,14 +620,14 @@ document.getElementById('signInBtn').addEventListener('click',signIn);
 document.getElementById('signOutBtn').addEventListener('click',signOut);
 supabaseClient.auth.onAuthStateChange(async (_event,session)=>{
   currentUser=session?.user || null;
-  try{await loadProfile();renderAuth();await refreshLeaderboard();}
+  try{await loadProfile();await refreshAdminAccess();renderAuth();await refreshLeaderboard();}
   catch(error){setAuthStatus('계정 정보를 불러오지 못했습니다: '+friendlyAuthError(error),true);}
 });
 (async()=>{
   const {data:{session}}=await supabaseClient.auth.getSession();
   currentUser=session?.user || null;
-  try{await loadProfile();}catch(error){setAuthStatus('프로필 조회 오류: '+friendlyAuthError(error),true);}
-  renderAuth();refreshLeaderboard();
+  try{await loadProfile();await refreshAdminAccess();}catch(error){setAuthStatus('프로필 조회 오류: '+friendlyAuthError(error),true);}
+  renderAuth();refreshLeaderboard();loadPublicAnnouncements();
 })();
 
 const boardEl=document.getElementById('board'), turnEl=document.getElementById('turn'), countsEl=document.getElementById('counts'), msg=document.getElementById('message'), flipBtn=document.getElementById('flip'), logEl=document.getElementById('log');
@@ -1509,16 +1658,23 @@ modeButtons.forEach(btn=>btn.addEventListener('click',()=>{
 
 
 // 메인 메뉴와 첫 화면 대전 선택
-const accountPage=document.getElementById('accountPage'), battlePage=document.getElementById('battlePage'), gameMain=document.getElementById('gameMain');
+const accountPage=document.getElementById('accountPage'), battlePage=document.getElementById('battlePage'), gameMain=document.getElementById('gameMain'), adminPage=document.getElementById('adminPage');
 function showPage(page){
  document.querySelectorAll('.menu-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  accountPage.style.display=page==='account'||page==='ranking'?'grid':'none';
+ adminPage.style.display=page==='admin'&&currentIsAdmin?'block':'none';
  battlePage.style.display=page==='battle'?'block':'none';
+ if(page==='admin'&&currentIsAdmin)loadAdminDashboard();
  gameMain.style.display=page==='battle'&&document.body.dataset.started==='yes'?'grid':'none';
  if(page==='account'){document.querySelector('.account-panel').style.display='block';document.querySelector('.rank-panel').style.display='none';}
  if(page==='ranking'){document.querySelector('.account-panel').style.display='none';document.querySelector('.rank-panel').style.display='block';refreshLeaderboard();}
 }
 document.querySelectorAll('.menu-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);
+document.getElementById('publishAnnouncementBtn').addEventListener('click',publishFlipAnnouncement);
+document.getElementById('sendSupportBtn').addEventListener('click',submitFlipSupport);
+document.getElementById('adminSupport').addEventListener('change',async e=>{if(!e.target.matches('.ticket-status'))return;const {error}=await supabaseClient.rpc('admin_update_flip_support',{p_id:e.target.dataset.ticketId,p_status:e.target.value});if(error){document.getElementById('adminStatus').textContent='문의 상태 변경 실패: '+error.message;}else{document.getElementById('adminStatus').textContent='문의 상태를 변경했습니다.';loadAdminDashboard();}});
+
 document.querySelectorAll('[data-home-mode]').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.started='yes';document.getElementById('battleChooser').style.display='none';gameMain.style.display='grid';startMatchWithModeSetup(b.dataset.homeMode);}));
 document.getElementById('openOnline').addEventListener('click',()=>{document.getElementById('battleChooser').style.display='none';document.getElementById('onlinePanel').style.display='block';});
 document.getElementById('backChooser').addEventListener('click',async()=>{document.getElementById('onlinePanel').style.display='none';document.getElementById('battleChooser').style.display='block';});

@@ -184,6 +184,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 /* 계정 및 랭킹 */
 .account-wrap{max-width:1050px;margin:10px auto 14px;padding:0 12px;display:grid;grid-template-columns:minmax(260px,1fr) minmax(260px,1fr);gap:12px}
 .account-panel,.rank-panel{background:#fff;border:1px solid #e1e6ed;border-radius:12px;padding:14px;box-shadow:0 4px 16px #1720330a}
+.rank-caption{font-size:12px;color:#64748b;margin:-4px 0 10px}
 .account-panel h2,.rank-panel h2{font-size:16px;margin:0 0 10px}
 .auth-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .auth-fields input{min-width:0;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
@@ -235,7 +236,8 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <div id="authStatus" aria-live="polite">로그인하면 온라인 대전 승패가 랭킹에 기록됩니다.</div>
  </section>
  <section class="rank-panel">
-  <h2>FLIP 랭킹 · 온라인 대전</h2>
+  <h2>온라인 대전 랭킹</h2>
+  <p class="rank-caption">온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.</p>
   <div id="rankList"><div class="rank-empty">랭킹을 불러오는 중...</div></div>
  </section>
 </section>
@@ -1516,12 +1518,13 @@ document.getElementById('backChooser').addEventListener('click',()=>{document.ge
 
 
 /* 온라인 대전: Supabase DB + Realtime */
-let onlineRoom=null, onlineChannel=null, onlineMyTeam=null, onlineApplyingRemote=false, lastOnlineSnapshot='', onlineFinishing=false;
+let onlineRoom=null, onlineChannel=null, onlineMyTeam=null, onlineApplyingRemote=false, lastOnlineSnapshot='', onlineFinishing=false, onlineHeartbeatTimer=null;
 let onlineSetupReady={blue:false,red:false}, onlineMatchStarted=false;
 const onlineStatusEl=document.getElementById('onlineStatus');
 const onlineCodeEl=document.getElementById('onlineRoomCode');
 function onlineStatus(t,isError=false){onlineStatusEl.textContent=t;onlineStatusEl.style.color=isError?'#b42318':'#475569';}
 async function exitOnlineRoom(message){
+ if(onlineHeartbeatTimer){clearInterval(onlineHeartbeatTimer);onlineHeartbeatTimer=null;}
  if(onlineChannel){await supabaseClient.removeChannel(onlineChannel);onlineChannel=null;}
  onlineRoom=null;onlineMyTeam=null;onlineFinishing=false;lastOnlineSnapshot='';
  document.body.dataset.started='no';
@@ -1559,6 +1562,19 @@ document.getElementById('surrender').addEventListener('click',()=>{
 function onlineSnapshot(){
  return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns,setupReady:{...onlineSetupReady}};
 }
+function startOnlineHeartbeat(){
+ if(onlineHeartbeatTimer) clearInterval(onlineHeartbeatTimer);
+ if(!onlineRoom) return;
+ const roomId=onlineRoom.id;
+ const beat=async()=>{
+  if(!onlineRoom || onlineRoom.id!==roomId) return;
+  const {data,error}=await supabaseClient.rpc('heartbeat_flip_room',{p_room_id:roomId});
+  if(error) onlineStatus('온라인 연결 확인 중 오류: '+error.message,true);
+  else if(data===false) onlineStatus('방 연결이 종료됐습니다. 온라인 대전 메뉴로 돌아가 주세요.',true);
+ };
+ beat();
+ onlineHeartbeatTimer=setInterval(beat,12000);
+}
 function publishOnlineState(){
  if(!onlineRoom || !onlineMatchStarted || onlineApplyingRemote || onlineFinishing || !currentUser || !onlineMyTeam || turn===undefined) return;
  const snap=onlineSnapshot(), encoded=JSON.stringify(snap);
@@ -1583,18 +1599,19 @@ function applyOnlineSnapshot(snap){
  maybeStartOnlineMatch();
 }
 async function persistOnlineSetup(team,chosen){
- if(!onlineRoom) return;
+ if(!onlineRoom) return false;
  const {data,error}=await supabaseClient.rpc('save_online_special_setup',{
   p_room_id:onlineRoom.id,p_team:team,p_setup:chosen
  });
- if(error){onlineStatus('특수말 편성을 저장하지 못했습니다: '+error.message,true);return;}
+ if(error){onlineStatus('특수말 편성을 저장하지 못했습니다: '+error.message,true);return false;}
  onlineSetupReady={blue:!!data?.setupReady?.blue,red:!!data?.setupReady?.red};
  if(Array.isArray(data?.board)) board=data.board;
  lastOnlineSnapshot=JSON.stringify(onlineSnapshot());
  onlineStatus((team==='blue'?'파랑':'빨강')+' 특수말 편성 저장 완료. 상대의 편성을 기다리는 중...');
  maybeStartOnlineMatch();
+ return true;
 }
-function showOnlineSetup(team){onlineMatchStarted=false;showSetupModal(team,(chosen)=>persistOnlineSetup(team,chosen));}
+function showOnlineSetup(team){onlineMatchStarted=false;showSetupModal(team,async chosen=>{const ok=await persistOnlineSetup(team,chosen);if(!ok) showOnlineSetup(team);});}
 function maybeStartOnlineMatch(){
  if(!onlineRoom || onlineMatchStarted || !onlineSetupReady.blue || !onlineSetupReady.red) return;
  onlineMatchStarted=true;setupModal.classList.remove('active');
@@ -1618,12 +1635,13 @@ async function subscribeOnlineRoom(room){
       exitOnlineRoom(outcome+(result?.reason?' · '+result.reason:'')+' · 대전이 종료되어 방에서 나왔습니다.');
       return;
     }
-    if(row.status==='playing') onlineStatus('상대가 입장했습니다! '+(onlineMyTeam==='blue'?'파랑':'빨강')+' 진영으로 대전합니다.');
+    if(row.status==='playing' && !onlineMatchStarted) onlineStatus('상대가 입장했습니다! 각자 특수말 편성을 마치면 대전이 시작됩니다.');
   })
   .subscribe(async status=>{
     if(status==='SUBSCRIBED') onlineStatus('실시간 연결 완료 · '+(onlineMyTeam==='blue'?'파랑':'빨강')+' 진영');
     else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT') onlineStatus('실시간 연결에 실패했습니다. 새로고침 후 다시 시도해 주세요.',true);
   });
+ startOnlineHeartbeat();
 }
 async function makeOnlineRoom(){
  if(!currentUser){onlineStatus('온라인 대전은 로그인 후 이용할 수 있어. 로그인 / 회원가입 메뉴에서 로그인해 줘.',true);return;}
@@ -1633,7 +1651,7 @@ async function makeOnlineRoom(){
  blueSpecialSetup=[];redSpecialSetup=[];render();
  const code=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
  const snap=onlineSnapshot();
- const {data,error}=await supabaseClient.from('flip_rooms').insert({room_code:code,host_id:currentUser.id,status:'waiting',game_state:snap,current_turn:'blue'}).select('*').single();
+ const {data,error}=await supabaseClient.from('flip_rooms').insert({room_code:code,host_id:currentUser.id,status:'waiting',game_state:snap,current_turn:'blue',host_seen_at:new Date().toISOString()}).select('*').single();
  if(error){onlineMyTeam=null;onlineStatus('방을 만들지 못했습니다: '+error.message,true);return;}
  onlineRoom=data;lastOnlineSnapshot=JSON.stringify(snap);
  document.getElementById('onlineRoomCode').value=code;
@@ -1643,31 +1661,42 @@ async function makeOnlineRoom(){
  render();
  showOnlineSetup('blue');
 }
-async function enterOnlineRoom(code){
- if(!currentUser){onlineStatus('온라인 대전은 로그인 후 이용할 수 있어.',true);return;}
- if(!code){onlineStatus('방 코드를 입력해 줘.',true);return;}
- if(onlineRoom){onlineStatus('이미 방에 연결되어 있어.',true);return;}
- onlineStatus('방을 찾는 중...');
- const {data,error}=await supabaseClient.rpc('join_flip_room',{p_room_code:code.toUpperCase().trim()});
- if(error || !data || !data.length){onlineStatus(error?.message||'방을 찾을 수 없습니다.',true);return;}
- const room=data[0];
- onlineMyTeam='red';gameMode='online';aiLevel=null;onlineSetupReady={blue:!!room.game_state?.setupReady?.blue,red:false};onlineMatchStarted=false;
+async function openJoinedOnlineRoom(room,team){
+ onlineMyTeam=team;gameMode='online';aiLevel=null;
+ onlineSetupReady={blue:!!room.game_state?.setupReady?.blue,red:!!room.game_state?.setupReady?.red};
+ onlineMatchStarted=false;
  await subscribeOnlineRoom(room);
  applyOnlineSnapshot(room.game_state);
  document.body.dataset.started='yes';document.getElementById('gameMain').style.display='grid';
  render();
- showOnlineSetup('red');
- onlineStatus('방에 참가했어! 빨강 진영 특수말 6개를 직접 편성해 줘.');
+ if(!onlineSetupReady[team]) showOnlineSetup(team);
+ else maybeStartOnlineMatch();
+ onlineStatus(team==='blue'?'방에 연결됐어! 파랑 진영이야.':'방에 참가했어! 빨강 진영이야.');
+}
+async function enterOnlineRoom(code){
+ if(!currentUser){onlineStatus('온라인 대전은 로그인 후 이용할 수 있어.',true);return;}
+ if(!code){onlineStatus('방 코드를 입력해 줘.',true);return;}
+ if(onlineRoom){onlineStatus('이미 방에 연결되어 있어.',true);return;}
+ onlineStatus('방 주인이 접속 중인지 확인하고 방에 참가하는 중...');
+ const {data,error}=await supabaseClient.rpc('join_flip_room',{p_room_code:code.toUpperCase().trim()});
+ const room=Array.isArray(data)?data[0]:data;
+ if(error || !room){onlineStatus(error?.message||'참가 가능한 방이 없습니다. 방 주인이 접속 중인지 확인해 주세요.',true);return;}
+ await openJoinedOnlineRoom(room,'red');
 }
 async function quickOnlineMatch(){
  if(!currentUser){onlineStatus('빠른 대전은 로그인 후 이용할 수 있어.',true);return;}
- if(onlineRoom){onlineStatus('이미 방에 연결되어 있어.');return;}
- onlineStatus('대기 중인 상대를 찾고 있어...');
- const {data,error}=await supabaseClient.from('flip_rooms').select('*').eq('status','waiting').is('guest_id',null).neq('host_id',currentUser.id).order('created_at',{ascending:true}).limit(1);
- if(error){onlineStatus('대기 방을 찾지 못했습니다: '+error.message,true);return;}
- if(data?.length){await enterOnlineRoom(data[0].room_code);return;}
+ if(onlineRoom){onlineStatus('이미 방에 연결되어 있어.',true);return;}
+ onlineStatus('현재 접속 중인 상대를 찾고 있어...');
+ const {data,error}=await supabaseClient.rpc('quick_match_flip_room');
+ if(error){onlineStatus('빠른 대전 매칭 오류: '+error.message,true);return;}
+ const room=Array.isArray(data)?data[0]:data;
+ if(room){
+  await openJoinedOnlineRoom(room,'red');
+  onlineStatus('상대와 매칭됐어! 빨강 진영 특수말을 편성해 줘.');
+  return;
+ }
  await makeOnlineRoom();
- if(onlineRoom) onlineStatus('아직 대기 중인 상대가 없어. 방을 만들었어! 다른 플레이어가 빠른 대전을 누르면 연결돼.');
+ if(onlineRoom) onlineStatus('현재 대기 중인 상대가 없어. 새 대기방을 만들었어. 상대가 접속하면 자동으로 연결돼.');
 }
 document.getElementById('createRoom').addEventListener('click',makeOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',()=>enterOnlineRoom(onlineCodeEl.value));

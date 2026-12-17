@@ -1581,17 +1581,19 @@ function applyOnlineSnapshot(snap){
  onlineApplyingRemote=false;
  maybeStartOnlineMatch();
 }
-async function persistOnlineSetup(team){
+async function persistOnlineSetup(team,chosen){
  if(!onlineRoom) return;
- onlineSetupReady[team]=true;
- const snap=onlineSnapshot();
- const {error}=await supabaseClient.from('flip_rooms').update({game_state:snap,updated_at:new Date().toISOString()}).eq('id',onlineRoom.id);
- if(error){onlineStatus('특수말 편성을 저장하지 못했습니다: '+error.message,true);onlineSetupReady[team]=false;return;}
- lastOnlineSnapshot=JSON.stringify(snap);
+ const {data,error}=await supabaseClient.rpc('save_online_special_setup',{
+  p_room_id:onlineRoom.id,p_team:team,p_setup:chosen
+ });
+ if(error){onlineStatus('특수말 편성을 저장하지 못했습니다: '+error.message,true);return;}
+ onlineSetupReady={blue:!!data?.setupReady?.blue,red:!!data?.setupReady?.red};
+ if(Array.isArray(data?.board)) board=data.board;
+ lastOnlineSnapshot=JSON.stringify(onlineSnapshot());
  onlineStatus((team==='blue'?'파랑':'빨강')+' 특수말 편성 저장 완료. 상대의 편성을 기다리는 중...');
  maybeStartOnlineMatch();
 }
-function showOnlineSetup(team){onlineMatchStarted=false;showSetupModal(team,()=>persistOnlineSetup(team));}
+function showOnlineSetup(team){onlineMatchStarted=false;showSetupModal(team,(chosen)=>persistOnlineSetup(team,chosen));}
 function maybeStartOnlineMatch(){
  if(!onlineRoom || onlineMatchStarted || !onlineSetupReady.blue || !onlineSetupReady.red) return;
  onlineMatchStarted=true;setupModal.classList.remove('active');

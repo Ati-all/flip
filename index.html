@@ -486,6 +486,7 @@ async function refreshAdminAccess(){
  adminBtn.style.display=currentIsAdmin?'inline-flex':'none';
  if(!currentIsAdmin && document.getElementById('adminPage').style.display!=='none') showPage('battle');
 }
+const announcementChannel=supabaseClient.channel('flip-announcements-live').on('postgres_changes',{event:'*',schema:'public',table:'flip_announcements'},()=>loadPublicAnnouncements()).subscribe();
 async function loadPublicAnnouncements(){
  const feed=document.getElementById('announcementFeed');
  if(!feed)return;
@@ -1844,7 +1845,7 @@ async function makeOnlineRoom(){
  const snap=onlineSnapshot();
  const {data,error}=await supabaseClient.from('flip_rooms').insert({room_code:code,host_id:currentUser.id,status:'waiting',game_state:snap,current_turn:'blue',host_seen_at:new Date().toISOString()}).select('*').single();
  if(error){onlineMyTeam=null;onlineStatus('방을 만들지 못했습니다: '+error.message,true);return;}
- onlineRoom=data;onlineMyTeam='blue';lastOnlineSnapshot=JSON.stringify(snap);onlineSetupOpened=false;
+ onlineRoom=data;onlineMyTeam='blue';lastOnlineSnapshot=JSON.stringify(snap);onlineSetupOpened=false;await logFlipEvent('online_room_created',{room_id:data.id,kind:'room_code'});
  document.getElementById('onlineRoomCode').value=code;document.getElementById('createdRoomCode').textContent=code;
  document.getElementById('onlineHome').style.display='none';document.getElementById('roomCodeScreen').style.display='none';document.getElementById('roomWaitingScreen').style.display='block';
  await subscribeOnlineRoom(data);document.getElementById('leaveOnlineRoom').style.display='block';
@@ -1867,6 +1868,7 @@ async function enterOnlineRoom(code){
  const room=Array.isArray(data)?data[0]:data;
  if(error || !room){onlineStatus(error?.message||'참가 가능한 방이 없습니다. 방 주인이 접속 중인지 확인해 주세요.',true);return;}
  await openJoinedOnlineRoom(room,'red');
+ await logFlipEvent('online_room_joined',{room_id:room.id,kind:'room_code'});
 }
 function stopQuickQueueTimers(){
  if(quickQueuePollTimer){clearInterval(quickQueuePollTimer);quickQueuePollTimer=null;}
@@ -1921,6 +1923,7 @@ async function createQuickQueueRoom(){
   .select('*').single();
  if(error){onlineMyTeam=null;onlineStatus('대기열에 들어가지 못했습니다: '+error.message,true);return false;}
  onlineRoom=data;
+ await logFlipEvent('online_room_created',{room_id:data.id,kind:'quick_match_queue'});
  onlineCodeEl.value=code;
  quickQueueActive=true;quickQueueStartedAt=Date.now();await subscribeOnlineRoom(data);
  document.getElementById('gameMain').style.display='none';document.body.dataset.started='no';document.getElementById('onlinePanel').style.display='block';document.getElementById('onlineHome').style.display='none';document.getElementById('quickMatchScreen').style.display='block';
@@ -1947,6 +1950,7 @@ async function quickOnlineMatch(){
  const room=Array.isArray(data)?data[0]:data;
  if(room){
   await openJoinedOnlineRoom(room,'red');
+  await logFlipEvent('online_room_joined',{room_id:room.id,kind:'quick_match'});
   onlineStatus('실제 접속 중인 상대와 매칭됐어! 빨강 진영 특수말을 편성해 줘.');
   return;
  }

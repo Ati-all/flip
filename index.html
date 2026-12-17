@@ -276,6 +276,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <button class="action primary" id="flip" disabled>선택한 말 플립하기</button>
   <button class="action" id="cancel">선택 취소</button>
   <button class="action" id="restart">새 게임</button>
+  <button class="action" id="surrender" style="display:none;background:#fee2e2;color:#991b1b">항복</button>
  </div>
  
  <div class="special-skills">
@@ -1166,6 +1167,9 @@ function render(){
   countsEl.textContent=`파랑 ${count('blue')} · 빨강 ${count('red')}`;
   
   flipBtn.disabled=gameOver||animating||!selected||count(turn)===1||isAITurn()||activeSkill!==null;
+  const surrenderBtn=document.getElementById("surrender");
+  surrenderBtn.style.display=gameMode==="online"?"block":"none";
+  surrenderBtn.disabled=gameOver||!onlineRoom;
   document.getElementById('cancel').disabled=animating||!selected||isAITurn();
   
   updateSkillButtons();
@@ -1324,6 +1328,7 @@ function declareDraw(){
   msg.textContent='무승부! 양 팀이 모두 NON FLIP 상태가 된 뒤 10수 동안 승패가 결정되지 않았습니다.';
   logs.push('무승부! NON FLIP 10수 경과');
   saveGameResult('draw');
+  if(gameMode==='online') completeOnlineMatch(null,'무승부');
   render();
 }
 
@@ -1402,6 +1407,7 @@ function finishMove(){
     msg.textContent=`${turn==='blue'?'파랑':'빨강'} 승리! 상대의 말이 모두 사라졌습니다.`;
     logs.push(`${turn==='blue'?'파랑':'빨강'} 승리!`);
     saveGameResult(turn==='blue'?'win':'loss');
+    if(gameMode==='online') completeOnlineMatch(turn,'상대 말이 모두 사라졌습니다.');
     render();
     return;
   }
@@ -1509,15 +1515,50 @@ document.getElementById('backChooser').addEventListener('click',()=>{document.ge
 
 
 /* 온라인 대전: Supabase DB + Realtime */
-let onlineRoom=null, onlineChannel=null, onlineMyTeam=null, onlineApplyingRemote=false, lastOnlineSnapshot='';
+let onlineRoom=null, onlineChannel=null, onlineMyTeam=null, onlineApplyingRemote=false, lastOnlineSnapshot='', onlineFinishing=false;
 const onlineStatusEl=document.getElementById('onlineStatus');
 const onlineCodeEl=document.getElementById('onlineRoomCode');
 function onlineStatus(t,isError=false){onlineStatusEl.textContent=t;onlineStatusEl.style.color=isError?'#b42318':'#475569';}
+async function exitOnlineRoom(message){
+ if(onlineChannel){await supabaseClient.removeChannel(onlineChannel);onlineChannel=null;}
+ onlineRoom=null;onlineMyTeam=null;onlineFinishing=false;lastOnlineSnapshot='';
+ document.body.dataset.started='no';
+ document.getElementById('gameMain').style.display='none';
+ document.getElementById('battleChooser').style.display='none';
+ document.getElementById('onlinePanel').style.display='block';
+ onlineStatus(message);
+}
+async function completeOnlineMatch(winnerTeam,reason){
+ if(!onlineRoom || onlineFinishing) return;
+ onlineFinishing=true;
+ gameOver=true;
+ const finalState={...onlineSnapshot(),gameOver:true,result:{winner:winnerTeam,reason}};
+ const {error}=await supabaseClient.from('flip_rooms')
+  .update({status:'finished',game_state:finalState,updated_at:new Date().toISOString()})
+  .eq('id',onlineRoom.id);
+ if(error){
+  onlineFinishing=false;
+  onlineStatus('경기는 끝났지만 방 종료 처리를 서버에 전달하지 못했습니다: '+error.message,true);
+  return;
+ }
+ const outcome=winnerTeam?(winnerTeam==='blue'?'파랑':'빨강')+' 승리':'무승부';
+ await exitOnlineRoom(outcome+' · '+reason+' · 방에서 나왔습니다.');
+}
+document.getElementById('surrender').addEventListener('click',()=>{
+ if(gameMode!=='online'||!onlineRoom||gameOver||!onlineMyTeam) return;
+ if(!confirm('정말 항복할까요? 상대의 승리로 처리되고 방에서 나갑니다.')) return;
+ const winner=onlineMyTeam==='blue'?'red':'blue';
+ gameOver=true;
+ logs.push((onlineMyTeam==='blue'?'파랑':'빨강')+' 항복 · '+(winner==='blue'?'파랑':'빨강')+' 승리');
+ msg.textContent='항복했습니다. 상대가 승리했습니다.';
+ render();
+ completeOnlineMatch(winner,'상대 플레이어 항복');
+});
 function onlineSnapshot(){
  return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns};
 }
 function publishOnlineState(){
- if(!onlineRoom || onlineApplyingRemote || !currentUser || !onlineMyTeam || turn===undefined) return;
+ if(!onlineRoom || onlineApplyingRemote || onlineFinishing || !currentUser || !onlineMyTeam || turn===undefined) return;
  const snap=onlineSnapshot(), encoded=JSON.stringify(snap);
  if(encoded===lastOnlineSnapshot) return;
  lastOnlineSnapshot=encoded;
@@ -1545,6 +1586,12 @@ async function subscribeOnlineRoom(room){
     const row=payload.new;
     if(row.guest_id && !onlineMyTeam && row.host_id===currentUser?.id) onlineMyTeam='blue';
     if(row.game_state && JSON.stringify(row.game_state)!==lastOnlineSnapshot) applyOnlineSnapshot(row.game_state);
+    if(row.status==='finished'){
+      const result=row.game_state?.result;
+      const outcome=result?.winner ? (result.winner==='blue'?'파랑':'빨강')+' 승리' : '무승부';
+      exitOnlineRoom(outcome+(result?.reason?' · '+result.reason:'')+' · 대전이 종료되어 방에서 나왔습니다.');
+      return;
+    }
     if(row.status==='playing') onlineStatus('상대가 입장했습니다! '+(onlineMyTeam==='blue'?'파랑':'빨강')+' 진영으로 대전합니다.');
   })
   .subscribe(async status=>{

@@ -1518,7 +1518,6 @@ function onlineSnapshot(){
 }
 function publishOnlineState(){
  if(!onlineRoom || onlineApplyingRemote || !currentUser || !onlineMyTeam || turn===undefined) return;
- if(onlineMyTeam!==turn && !gameOver) return;
  const snap=onlineSnapshot(), encoded=JSON.stringify(snap);
  if(encoded===lastOnlineSnapshot) return;
  lastOnlineSnapshot=encoded;

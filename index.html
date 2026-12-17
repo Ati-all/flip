@@ -1168,7 +1168,7 @@ function render(){
   turnEl.textContent=turnText;
   countsEl.textContent=`파랑 ${count('blue')} · 빨강 ${count('red')}`;
   
-  flipBtn.disabled=gameOver||animating||!selected||count(turn)===1||isAITurn()||activeSkill!==null;
+  flipBtn.disabled=gameOver||animating||!selected||count(turn)===1||isAITurn()||activeSkill!==null||(gameMode==='online'&&onlineMyTeam!==turn);
   const surrenderBtn=document.getElementById("surrender");
   surrenderBtn.style.display=gameMode==="online"?"block":"none";
   surrenderBtn.disabled=gameOver||!onlineRoom||!onlineMatchStarted;
@@ -1228,7 +1228,10 @@ skillProphet.onclick = () => {
 function isAITurn(){return gameMode==='ai' && turn==='red'}
 
 function clickCell(r,c){
-  if(gameMode==='online' && onlineMyTeam!==turn) return;
+  if(gameMode==='online' && onlineMyTeam!==turn){
+    msg.textContent=(turn==='blue'?'파랑':'빨강')+' 차례입니다. 내 차례가 되면 말을 선택할 수 있어요.';
+    return;
+  }
 
   if(gameOver||isAITurn()||animating) return;
   let p=board[r][c];
@@ -1616,7 +1619,7 @@ function maybeStartOnlineMatch(){
  if(!onlineRoom || onlineMatchStarted || !onlineSetupReady.blue || !onlineSetupReady.red) return;
  onlineMatchStarted=true;setupModal.classList.remove('active');
  logs.push('양쪽 특수말 편성이 완료되었습니다. 온라인 대전 시작!');
- msg.textContent=onlineMyTeam===turn?'내 차례입니다. 수를 두세요.':'상대 차례입니다. 기다려 주세요.';
+ msg.textContent=onlineMyTeam===turn?'내 차례입니다. 수를 두세요.':'파랑이 먼저 시작합니다. 파랑의 첫 수가 끝나면 빨강 차례가 됩니다.';
  onlineStatus('양쪽 특수말 편성 완료 · '+(onlineMyTeam==='blue'?'파랑':'빨강')+' 진영으로 대전 중');
  render();
 }

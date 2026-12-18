@@ -284,7 +284,8 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 <section id="adminPage" class="home-panel admin-panel" style="display:none">
  <div class="admin-heading"><div><h2 data-i18n="adminTitle">FLIP 관리자 센터</h2><p data-i18n="adminDesc">계정, 활동 로그, 문의 및 서버 공지를 관리합니다.</p></div><button id="adminRefreshBtn" type="button" data-i18n="refresh">새로고침</button></div>
  <div class="admin-stats" id="adminStats"></div>
- <section class="admin-section"><h3 data-i18n="accountsTitle">가입 계정 검토</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="username">닉네임</th><th>Email</th><th data-i18n="joined">가입일</th><th data-i18n="lastLogin">최근 접속</th><th data-i18n="games">전적</th></tr></thead><tbody id="adminAccounts"></tbody></table></div></section>
+ <section class="admin-section"><h3 data-i18n="accountsTitle">가입 계정 검토</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="username">닉네임</th><th>Email</th><th data-i18n="joined">가입일</th><th data-i18n="lastLogin">최근 접속</th><th data-i18n="games">전적</th><th>접속 상태</th><th>관리</th></tr></thead><tbody id="adminAccounts"></tbody></table></div></section>
+ <section class="admin-section"><h3>계정 제재 및 개인 알림</h3><p class="admin-hint">계정 목록에서 관리 대상을 선택하세요. 접속 상태는 최근 45초 이내 신호를 기준으로 표시합니다.</p><div id="adminSelectedAccount">선택된 계정 없음</div><div class="announcement-form" style="margin-top:10px"><select id="adminPenaltyKind"><option value="ban">기간제 밴</option><option value="timeout">타임아웃</option><option value="unban">제재 해제</option></select><input id="adminPenaltyMinutes" type="number" min="1" max="5256000" value="30" placeholder="분 (최대 5256000)"><input id="adminPenaltyReason" maxlength="300" placeholder="제재 사유"><button id="adminApplyPenalty" type="button">제재 적용</button><input id="adminNoticeTitle" maxlength="120" placeholder="개인 알림 제목"><textarea id="adminNoticeBody" rows="2" maxlength="3000" placeholder="선택한 계정에만 표시할 알림"></textarea><button id="adminSendNotice" type="button">개인 알림 보내기</button></div></section>
  <section class="admin-section"><h3 data-i18n="logsTitle">활동 로그</h3><p class="admin-hint" data-i18n="logsHint">최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="time">시간</th><th>Email</th><th data-i18n="activity">활동</th><th data-i18n="details">상세</th></tr></thead><tbody id="adminLogs"></tbody></table></div></section>
  <section class="admin-section"><h3 data-i18n="announcementTitle">서버 공지 작성</h3><div class="announcement-form"><input id="announcementTitle" maxlength="120" placeholder="공지 제목"><select id="announcementLevel"><option value="info">일반</option><option value="important">중요</option><option value="maintenance">점검</option></select><textarea id="announcementBody" maxlength="3000" rows="3" placeholder="공지 내용을 입력하세요."></textarea><button id="publishAnnouncementBtn" type="button" data-i18n="publish">공지 게시</button></div><div id="adminAnnouncements"></div></section>
  <section class="admin-section"><h3 data-i18n="supportInbox">문의 / 건의사항 접수함</h3><div id="adminSupport"></div></section>
@@ -415,7 +416,7 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLI
 let currentUser = null;
 let currentProfile = null;
 let resultRecorded = false;
-let currentIsAdmin = false;
+let currentIsAdmin = false;\nlet adminSelectedUser = null;\nlet flipPresenceTimer = null;
 
 /* FLIP 다국어: 한국어/영어/일본어 */
 const FLIP_LANG = {
@@ -505,12 +506,19 @@ async function loadAdminDashboard(){
  document.getElementById('adminStats').innerHTML=[
   ['가입 계정',accounts.length],['최근 활동 로그',logs.length],['미처리 문의',support.filter(x=>x.status!=='closed').length]
  ].map(x=>'<div class="admin-stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
- document.getElementById('adminAccounts').innerHTML=accounts.map(a=>'<tr><td>'+escapeHtml(a.username||'—')+'</td><td>'+escapeHtml(a.email||'')+'</td><td>'+dateLabel(a.created_at)+'</td><td>'+dateLabel(a.last_sign_in_at)+'</td><td>'+a.games+'전 · '+a.wins+'승 '+a.losses+'패 '+a.draws+'무</td></tr>').join('')||'<tr><td colspan="5">계정이 없습니다.</td></tr>';
+ document.getElementById('adminAccounts').innerHTML=accounts.map(a=>{const online=a.last_seen_at && (Date.now()-new Date(a.last_seen_at).getTime()<45000);const penalty=a.ban_until && new Date(a.ban_until)>new Date()?'밴':a.timeout_until && new Date(a.timeout_until)>new Date()?'타임아웃':'';return '<tr><td>'+escapeHtml(a.username||'—')+'</td><td>'+escapeHtml(a.email||'')+'</td><td>'+dateLabel(a.created_at)+'</td><td>'+dateLabel(a.last_sign_in_at)+'</td><td>'+a.games+'전 · '+a.wins+'승 '+a.losses+'패 '+a.draws+'무</td><td>'+(online?'접속 중':'오프라인')+'<br><small>'+escapeHtml(a.page_state||'—')+(a.game_mode?' · '+escapeHtml(a.game_mode):'')+'</small><br><small>'+dateLabel(a.last_seen_at)+'</small></td><td><button type="button" onclick="adminSelectAccount(\''+a.id+'\',\''+escapeHtml(a.username||a.email||'계정')+'\')">관리</button> '+(penalty?'<b>'+penalty+'</b>':'')+'</td></tr>';}).join('')||'<tr><td colspan="7">계정이 없습니다.</td></tr>';
  document.getElementById('adminLogs').innerHTML=logs.map(l=>'<tr><td>'+dateLabel(l.created_at)+'</td><td>'+escapeHtml(l.email||l.user_id||'—')+'</td><td>'+escapeHtml(l.event)+'</td><td>'+escapeHtml(JSON.stringify(l.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4">로그가 없습니다.</td></tr>';
  document.getElementById('adminSupport').innerHTML=support.map(t=>'<div class="admin-ticket"><strong>'+escapeHtml(t.subject)+'</strong> · '+escapeHtml(t.email||'비회원')+' · '+dateLabel(t.created_at)+'<p>'+escapeHtml(t.message)+'</p><label>상태 <select data-ticket-id="'+t.id+'" class="ticket-status"><option value="open" '+(t.status==='open'?'selected':'')+'>접수</option><option value="reviewing" '+(t.status==='reviewing'?'selected':'')+'>검토 중</option><option value="closed" '+(t.status==='closed'?'selected':'')+'>완료</option></select></label></div>').join('')||'<p>접수된 문의가 없습니다.</p>';
  document.getElementById('adminAnnouncements').innerHTML=announcements.map(a=>'<div class="admin-announcement"><strong>'+escapeHtml(a.title)+'</strong> · '+dateLabel(a.created_at)+'<p>'+escapeHtml(a.body)+'</p></div>').join('')||'<p>게시된 공지가 없습니다.</p>';
  status.textContent='관리자 데이터 '+accounts.length+'개 계정 / '+logs.length+'개 로그를 불러왔습니다.';
 }
+let adminSelectedLabel='';
+window.adminSelectAccount=(id,label)=>{adminSelectedUser=id;adminSelectedLabel=label;document.getElementById('adminSelectedAccount').textContent='선택된 계정: '+label;};
+async function adminApplyPenalty(){if(!currentIsAdmin||!adminSelectedUser){alert('먼저 계정을 선택해 주세요.');return;}const kind=document.getElementById('adminPenaltyKind').value;const minutes=Number(document.getElementById('adminPenaltyMinutes').value||0);const reason=document.getElementById('adminPenaltyReason').value.trim();const {error}=await supabaseClient.rpc('admin_set_flip_penalty',{p_user_id:adminSelectedUser,p_kind:kind,p_minutes:kind==='unban'?null:minutes,p_reason:reason});if(error){document.getElementById('adminStatus').textContent='제재 적용 실패: '+error.message;return;}document.getElementById('adminStatus').textContent=adminSelectedLabel+' 계정 제재 설정을 변경했습니다.';await loadAdminDashboard();}
+async function adminSendPrivateNotice(){if(!currentIsAdmin||!adminSelectedUser){alert('먼저 계정을 선택해 주세요.');return;}const title=document.getElementById('adminNoticeTitle').value.trim(),body=document.getElementById('adminNoticeBody').value.trim();const {error}=await supabaseClient.rpc('admin_send_flip_notification',{p_user_id:adminSelectedUser,p_title:title,p_body:body});if(error){document.getElementById('adminStatus').textContent='개인 알림 전송 실패: '+error.message;return;}document.getElementById('adminNoticeTitle').value='';document.getElementById('adminNoticeBody').value='';document.getElementById('adminStatus').textContent=adminSelectedLabel+' 계정에만 알림을 보냈습니다.';await loadAdminDashboard();}
+async function enforceFlipAccountAccess(){if(!currentUser)return true;const {data,error}=await supabaseClient.rpc('get_my_flip_access');if(error){setAuthStatus('계정 상태 확인에 실패했습니다. 잠시 후 다시 로그인해 주세요.',true);return false;}for(const n of (data.notifications||[])){alert('FLIP 개인 알림\\n\\n'+n.title+'\\n\\n'+n.body);await supabaseClient.rpc('mark_flip_notification_read',{p_id:n.id});}const now=Date.now();if(data.banned || (data.timeout_until && new Date(data.timeout_until).getTime()>now)){const reason=data.reason||'관리자에 의해 게임 이용이 제한되었습니다.';const until=data.banned?'영구 밴':new Date(data.timeout_until).toLocaleString();await supabaseClient.auth.signOut();currentUser=null;currentProfile=null;renderAuth();setAuthStatus('게임 이용 제한: '+reason+' · 종료: '+until,true);return false;}return true;}
+async function sendFlipPresence(){if(!currentUser)return;const inGame=document.getElementById('gameMain')?.style.display!=='none';await supabaseClient.rpc('flip_presence_heartbeat',{p_page_state:inGame?'game':'site',p_game_mode:inGame?(typeof gameMode!=='undefined'?gameMode:null):null});}
+function startFlipPresence(){if(flipPresenceTimer)clearInterval(flipPresenceTimer);if(!currentUser)return;sendFlipPresence();flipPresenceTimer=setInterval(sendFlipPresence,15000);}
 async function publishFlipAnnouncement(){
  if(!currentIsAdmin){alert('관리자 권한이 필요합니다.');return;}
  const title=document.getElementById('announcementTitle').value.trim();
@@ -605,7 +613,7 @@ async function signOut(){
   await logFlipEvent('logout',{});
   const {error}=await supabaseClient.auth.signOut();
   if(error){setAuthStatus(friendlyAuthError(error),true);return;}
-  currentUser=null;currentProfile=null;currentIsAdmin=false;await refreshAdminAccess();renderAuth();await refreshLeaderboard();
+  currentUser=null;currentProfile=null;currentIsAdmin=false;if(flipPresenceTimer)clearInterval(flipPresenceTimer);await refreshAdminAccess();renderAuth();await refreshLeaderboard();
 }
 async function saveGameResult(result){
   if(resultRecorded || !currentUser || gameMode!=='pvp') return;
@@ -627,7 +635,7 @@ supabaseClient.auth.onAuthStateChange(async (_event,session)=>{
   const {data:{session}}=await supabaseClient.auth.getSession();
   currentUser=session?.user || null;
   try{await loadProfile();await refreshAdminAccess();}catch(error){setAuthStatus('프로필 조회 오류: '+friendlyAuthError(error),true);}
-  renderAuth();refreshLeaderboard();loadPublicAnnouncements();
+  renderAuth();refreshLeaderboard();loadPublicAnnouncements();if(currentUser){enforceFlipAccountAccess().then(ok=>{if(ok)startFlipPresence();});}
 })();
 
 const boardEl=document.getElementById('board'), turnEl=document.getElementById('turn'), countsEl=document.getElementById('counts'), msg=document.getElementById('message'), flipBtn=document.getElementById('flip'), logEl=document.getElementById('log');
@@ -1671,7 +1679,7 @@ function showPage(page){
  if(page==='ranking'){document.querySelector('.account-panel').style.display='none';document.querySelector('.rank-panel').style.display='block';refreshLeaderboard();}
 }
 document.querySelectorAll('.menu-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);
+document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);\ndocument.getElementById('adminApplyPenalty').addEventListener('click',adminApplyPenalty);\ndocument.getElementById('adminSendNotice').addEventListener('click',adminSendPrivateNotice);
 document.getElementById('publishAnnouncementBtn').addEventListener('click',publishFlipAnnouncement);
 document.getElementById('sendSupportBtn').addEventListener('click',submitFlipSupport);
 document.getElementById('adminSupport').addEventListener('change',async e=>{if(!e.target.matches('.ticket-status'))return;const {error}=await supabaseClient.rpc('admin_update_flip_support',{p_id:e.target.dataset.ticketId,p_status:e.target.value});if(error){document.getElementById('adminStatus').textContent='문의 상태 변경 실패: '+error.message;}else{document.getElementById('adminStatus').textContent='문의 상태를 변경했습니다.';loadAdminDashboard();}});

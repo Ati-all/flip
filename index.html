@@ -209,7 +209,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 .home-panel h2{margin-top:0}.home-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.home-choice.online{background:#087f72}
 #onlineRoomCode{padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;max-width:240px}
 #onlineStatus{margin-top:12px;color:#475569;font-size:14px;min-height:20px}\n#onlinePanel .home-actions button{border:0;border-radius:9px;padding:12px 16px;background:#e8edf4;color:#203047;font-weight:800;cursor:pointer}\n#onlinePanel .home-actions button:first-child{background:#087f72;color:#fff}\n#onlinePanel .home-actions button:disabled{opacity:.45;cursor:not-allowed}\n.online-room-code{font-size:22px;font-weight:900;letter-spacing:4px;color:#087f72;margin:8px 0}
-.online-screen h3{margin:18px 0 6px}.online-screen .home-actions{align-items:center}#quickMatchCountdown{font-size:30px;letter-spacing:1px}#onlineRoomCode{width:180px}#leaveOnlineRoom{display:none;background:#fee2e2;color:#991b1b;font-weight:900}.online-disconnect-note{color:#b42318;font-weight:800}
+.online-screen h3{margin:18px 0 6px}.online-screen .home-actions{align-items:center}#quickMatchCountdown{font-size:30px;letter-spacing:1px}#onlineRoomCode{width:180px}.online-disconnect-note{color:#b42318;font-weight:800}
 .language-picker{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:13px;color:#475569;font-weight:800}
 .language-picker select{padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#203047;font:inherit}
 .site-footer{max-width:1050px;margin:24px auto 18px;padding:14px 16px;text-align:center;color:#64748b;font-size:13px;border-top:1px solid #dce3ed}
@@ -269,16 +269,6 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <div class="auth-actions" id="signedInActions" style="display:none">
    <button id="signOutBtn" type="button" class="secondary" data-i18n="logout">로그아웃</button>
   </div>
-  <div class="support-box" id="passwordChangePanel" style="display:none">
-   <h3>내 비밀번호 변경</h3>
-   <p class="admin-hint">기존 비밀번호를 조회할 수는 없지만, 현재 비밀번호를 확인한 뒤 새 비밀번호로 변경할 수 있어요.</p>
-   <input id="myCurrentPassword" type="password" autocomplete="current-password" placeholder="현재 비밀번호">
-   <input id="myNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="새 비밀번호 (8~72자)">
-   <input id="myNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="새 비밀번호 다시 입력">
-   <label style="display:flex;gap:8px;align-items:center"><input id="showMyPasswords" type="checkbox" style="width:auto"> 입력한 비밀번호 보기</label>
-   <button id="changeMyPasswordBtn" type="button">비밀번호 변경</button>
-   <p id="myPasswordStatus" aria-live="polite"></p>
-  </div>
   <div id="authStatus" aria-live="polite">로그인하면 온라인 대전 승패가 랭킹에 기록됩니다.</div>
   <div class="support-box">
    <h3 data-i18n="supportTitle">건의사항 / 문의 보내기</h3>
@@ -322,7 +312,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <div id="onlineHome" class="online-screen"><div class="home-actions"><button id="quickMatch" data-i18n="quickMatch">빠른 대전</button><button id="openRoomCode" data-i18n="roomCodeMatch">방 코드로 대전</button><button id="backChooser" data-i18n="back">뒤로</button></div></div>
   <div id="quickMatchScreen" class="online-screen" style="display:none"><h3 data-i18n="quickTitle">빠른 매칭</h3><p data-i18n="quickDesc">현재 접속 중인 상대를 찾고 있어. 최대 60초 동안 검색해.</p><div id="quickMatchCountdown" class="online-room-code">60초</div><div class="home-actions"><button id="cancelQuickMatch" style="background:#fee2e2;color:#991b1b" data-i18n="cancelMatch">매칭 취소</button><button id="quickBack" data-i18n="back">뒤로</button></div></div>
   <div id="roomCodeScreen" class="online-screen" style="display:none"><h3 data-i18n="roomTitle">방 코드 대전</h3><p data-i18n="roomDesc">새 방을 만들거나 친구가 알려준 방 코드로 참가해.</p><div class="home-actions"><button id="createRoom" data-i18n="createRoom">방 만들기</button></div><div class="home-actions"><input id="onlineRoomCode" maxlength="8" placeholder="방 코드 입력" data-i18n-placeholder="enterRoomCode"><button id="joinRoom" data-i18n="joinRoom">방 참가</button></div><div class="home-actions"><button id="roomCodeBack" data-i18n="back">뒤로</button></div></div>
-  <div id="roomWaitingScreen" class="online-screen" style="display:none"><h3 data-i18n="waitingTitle">상대를 기다리는 중</h3><p data-i18n="waitingDesc">친구에게 아래 코드를 전달해 줘. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열려.</p><div id="createdRoomCode" class="online-room-code"></div><div class="home-actions"><button id="copyRoomCode" data-i18n="copyCode">코드 복사</button><button id="cancelRoomWait" data-i18n="leaveRoom">방 나가기</button></div></div>
+  <div id="roomWaitingScreen" class="online-screen" style="display:none"><h3 data-i18n="waitingTitle">상대를 기다리는 중</h3><p data-i18n="waitingDesc">친구에게 아래 코드를 전달해 줘. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열려.</p><div id="createdRoomCode" class="online-room-code"></div><div class="home-actions"><button id="copyRoomCode" data-i18n="copyCode">코드 복사</button></div></div>
   <div id="onlineStatus" aria-live="polite"></div>
  </section>
 </section>
@@ -344,7 +334,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <button class="action primary" id="flip" disabled data-i18n="flipPiece">선택한 말 플립하기</button>
   <button class="action" id="cancel" data-i18n="cancel">선택 취소</button>
   <button class="action" id="restart" data-i18n="newGame">새 게임</button>
-  <button class="action" id="leaveOnlineRoom" data-i18n="leaveRoom">온라인 방 나가기</button>
+
   <button class="action" id="surrender" style="display:none;background:#fee2e2;color:#991b1b;min-height:44px;font-size:15px;font-weight:900">항복</button>
  </div>
  
@@ -575,24 +565,6 @@ async function adminToggleAnnouncement(id){
  document.getElementById('adminStatus').textContent=next?'공지를 다시 게시했습니다.':'공지를 닫았습니다.';
  await Promise.all([loadAdminDashboard(),loadPublicAnnouncements()]);
 }
-async function changeMyPassword(){
- if(!currentUser?.email){document.getElementById('myPasswordStatus').textContent='로그인 후 이용해 주세요.';return;}
- const current=document.getElementById('myCurrentPassword').value;
- const next=document.getElementById('myNewPassword').value;
- const confirmNext=document.getElementById('myNewPasswordConfirm').value;
- const status=document.getElementById('myPasswordStatus');
- if(!current){status.textContent='현재 비밀번호를 입력해 주세요.';return;}
- if(next.length<8||next.length>72){status.textContent='새 비밀번호는 8~72자로 입력해 주세요.';return;}
- if(next!==confirmNext){status.textContent='새 비밀번호가 서로 일치하지 않습니다.';return;}
- if(current===next){status.textContent='현재 비밀번호와 다른 비밀번호를 입력해 주세요.';return;}
- status.textContent='현재 비밀번호 확인 중...';
- const verified=await supabaseClient.auth.signInWithPassword({email:currentUser.email,password:current});
- if(verified.error){status.textContent='현재 비밀번호가 올바르지 않습니다.';return;}
- const {error}=await supabaseClient.auth.updateUser({password:next});
- if(error){status.textContent='비밀번호 변경 실패: '+error.message;return;}
- ['myCurrentPassword','myNewPassword','myNewPasswordConfirm'].forEach(id=>document.getElementById(id).value='');
- status.textContent='비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용하세요.';
-}
 async function publishFlipAnnouncement(){
  if(!currentIsAdmin){alert('관리자 권한이 필요합니다.');return;}
  const title=document.getElementById('announcementTitle').value.trim();
@@ -619,7 +591,7 @@ function renderAuth(){
   authFieldsEl.style.display=signed?'none':'grid';
   authActionsEl.style.display=signed?'none':'flex';
   signedInActionsEl.style.display=signed?'flex':'none';
-  document.getElementById('passwordChangePanel').style.display=signed?'block':'none';
+
   if(signed){
     setAuthStatus(`${currentProfile?.username || '플레이어'}님 로그인됨 · 온라인 대전 결과가 랭킹에 반영됩니다.`);
   } else {
@@ -1786,8 +1758,7 @@ document.getElementById('adminResetPassword').addEventListener('click',adminRese
 document.getElementById('adminSendNotice').addEventListener('click',adminSendPrivateNotice);
 document.getElementById('publishAnnouncementBtn').addEventListener('click',publishFlipAnnouncement);
 document.getElementById('adminAnnouncements').addEventListener('click',e=>{const b=e.target.closest('[data-ann-action]');if(!b)return;const id=b.dataset.annId;if(b.dataset.annAction==='edit')adminEditAnnouncement(id);else if(b.dataset.annAction==='toggle')adminToggleAnnouncement(id);});
-document.getElementById('changeMyPasswordBtn').addEventListener('click',changeMyPassword);
-document.getElementById('showMyPasswords').addEventListener('change',e=>{const type=e.target.checked?'text':'password';['myCurrentPassword','myNewPassword','myNewPasswordConfirm'].forEach(id=>document.getElementById(id).type=type);});
+
 document.getElementById('sendSupportBtn').addEventListener('click',submitFlipSupport);
 document.getElementById('adminSupport').addEventListener('change',async e=>{if(!e.target.matches('.ticket-status'))return;const {error}=await supabaseClient.rpc('admin_update_flip_support',{p_id:e.target.dataset.ticketId,p_status:e.target.value});if(error){document.getElementById('adminStatus').textContent='문의 상태 변경 실패: '+error.message;}else{document.getElementById('adminStatus').textContent='문의 상태를 변경했습니다.';loadAdminDashboard();}});
 
@@ -1812,7 +1783,7 @@ async function exitOnlineRoom(message,notifyServer=false){
  if(onlineChannel){await supabaseClient.removeChannel(onlineChannel);onlineChannel=null;}
  onlineRoom=null;onlineMyTeam=null;onlineFinishing=false;lastOnlineSnapshot='';onlineSetupOpened=false;
  document.body.dataset.started='no';document.getElementById('gameMain').style.display='none';document.getElementById('battleChooser').style.display='none';document.getElementById('onlinePanel').style.display='block';
- document.getElementById('onlineHome').style.display='block';document.getElementById('quickMatchScreen').style.display='none';document.getElementById('roomCodeScreen').style.display='none';document.getElementById('roomWaitingScreen').style.display='none';document.getElementById('leaveOnlineRoom').style.display='none';
+ document.getElementById('onlineHome').style.display='block';document.getElementById('quickMatchScreen').style.display='none';document.getElementById('roomCodeScreen').style.display='none';document.getElementById('roomWaitingScreen').style.display='none';
  onlineStatus(message);
 }
 async function completeOnlineMatch(winnerTeam,reason){
@@ -1964,14 +1935,14 @@ async function makeOnlineRoom(){
  onlineRoom=data;onlineMyTeam='blue';lastOnlineSnapshot=JSON.stringify(snap);onlineSetupOpened=false;await logFlipEvent('online_room_created',{room_id:data.id,kind:'room_code'});
  document.getElementById('onlineRoomCode').value=code;document.getElementById('createdRoomCode').textContent=code;
  document.getElementById('onlineHome').style.display='none';document.getElementById('roomCodeScreen').style.display='none';document.getElementById('roomWaitingScreen').style.display='block';
- await subscribeOnlineRoom(data);document.getElementById('leaveOnlineRoom').style.display='block';
+ await subscribeOnlineRoom(data);
  onlineStatus('방을 만들었어. 상대가 참가하면 양쪽에 특수말 편성 화면이 동시에 열려.');
 }
 async function openJoinedOnlineRoom(room,team){
  onlineMyTeam=team;gameMode='online';aiLevel=null;
  onlineSetupReady={blue:!!room.game_state?.setupReady?.blue,red:!!room.game_state?.setupReady?.red};
  onlineMatchStarted=false;onlineSetupOpened=true;await subscribeOnlineRoom(room);applyOnlineSnapshot(room.game_state);
- document.getElementById('onlinePanel').style.display='none';document.body.dataset.started='yes';document.getElementById('gameMain').style.display='grid';document.getElementById('leaveOnlineRoom').style.display='block';render();
+ document.getElementById('onlinePanel').style.display='none';document.body.dataset.started='yes';document.getElementById('gameMain').style.display='grid';render();
  if(!onlineSetupReady[team]) showOnlineSetup(team);else maybeStartOnlineMatch();
  onlineStatus(team==='blue'?'상대와 연결됐어! 파랑 진영 특수말을 편성해 줘.':'상대와 연결됐어! 빨강 진영 특수말을 편성해 줘.');
 }
@@ -2080,9 +2051,8 @@ document.getElementById('cancelQuickMatch').addEventListener('click',()=>cancelQ
 document.getElementById('openRoomCode').addEventListener('click',()=>{document.getElementById('onlineHome').style.display='none';document.getElementById('roomCodeScreen').style.display='block';});
 document.getElementById('quickBack').addEventListener('click',()=>cancelQuickQueue('빠른 매칭 화면에서 나왔어.'));
 document.getElementById('roomCodeBack').addEventListener('click',()=>{document.getElementById('roomCodeScreen').style.display='none';document.getElementById('onlineHome').style.display='block';});
-document.getElementById('cancelRoomWait').addEventListener('click',()=>exitOnlineRoom('대기 중인 방을 나왔어.',true));
+
 document.getElementById('copyRoomCode').addEventListener('click',()=>{const code=document.getElementById('createdRoomCode').textContent;if(code) navigator.clipboard?.writeText(code).then(()=>onlineStatus('방 코드를 복사했어.')).catch(()=>onlineStatus('코드 복사에 실패했어. 직접 선택해 복사해 줘.',true));});
-document.getElementById('leaveOnlineRoom').addEventListener('click',()=>{if(confirm('온라인 방에서 나갈까? 상대에게도 방 종료가 전달돼.')) exitOnlineRoom('온라인 방에서 나왔어.',true);});
 
 init();
 if(turnClockTimer) clearInterval(turnClockTimer);

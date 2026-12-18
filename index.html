@@ -2004,7 +2004,7 @@ async function makeOnlineRoom(){
  await subscribeOnlineRoom(data);
  onlineStatus('방을 만들었습니다. 상대가 참가하면 양쪽에 특수말 편성 화면이 동시에 열립니다.');
 }
-async async function loadOnlinePlayerNames(room,team){
+async function loadOnlinePlayerNames(room,team){
  const el=document.getElementById('onlinePlayerNames');el.style.display='block';el.textContent='닉네임을 확인하고 있습니다...';
  const ids=[room.host_id,room.guest_id].filter(Boolean);
  const {data,error}=await supabaseClient.from('flip_profiles').select('id,username').in('id',ids);

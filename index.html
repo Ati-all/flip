@@ -308,11 +308,11 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   </div>
  </section>
  <section class="home-panel" id="onlinePanel" style="display:none">
-  <h2 data-i18n="onlineTitle">온라인 대전</h2><p data-i18n="onlineDesc">원하는 온라인 대전 방식을 선택해 줘.</p>
+  <h2 data-i18n="onlineTitle">온라인 대전</h2><p data-i18n="onlineDesc">원하는 온라인 대전 방식을 선택해 주세요.</p>
   <div id="onlineHome" class="online-screen"><div class="home-actions"><button id="quickMatch" data-i18n="quickMatch">빠른 대전</button><button id="openRoomCode" data-i18n="roomCodeMatch">방 코드로 대전</button><button id="backChooser" data-i18n="back">뒤로</button></div></div>
-  <div id="quickMatchScreen" class="online-screen" style="display:none"><h3 data-i18n="quickTitle">빠른 매칭</h3><p data-i18n="quickDesc">현재 접속 중인 상대를 찾고 있어. 최대 60초 동안 검색해.</p><div id="quickMatchCountdown" class="online-room-code">60초</div><div class="home-actions"><button id="cancelQuickMatch" style="background:#fee2e2;color:#991b1b" data-i18n="cancelMatch">매칭 취소</button><button id="quickBack" data-i18n="back">뒤로</button></div></div>
+  <div id="quickMatchScreen" class="online-screen" style="display:none"><h3 data-i18n="quickTitle">빠른 매칭</h3><p data-i18n="quickDesc">현재 접속 중인 상대를 찾고 있습니다. 최대 60초 동안 검색합니다.</p><div id="quickMatchCountdown" class="online-room-code">60초</div><div class="home-actions"><button id="cancelQuickMatch" style="background:#fee2e2;color:#991b1b" data-i18n="cancelMatch">매칭 취소</button><button id="quickBack" data-i18n="back">뒤로</button></div></div>
   <div id="roomCodeScreen" class="online-screen" style="display:none"><h3 data-i18n="roomTitle">방 코드 대전</h3><p data-i18n="roomDesc">새 방을 만들거나 친구가 알려준 방 코드로 참가해.</p><div class="home-actions"><button id="createRoom" data-i18n="createRoom">방 만들기</button></div><div class="home-actions"><input id="onlineRoomCode" maxlength="8" placeholder="방 코드 입력" data-i18n-placeholder="enterRoomCode"><button id="joinRoom" data-i18n="joinRoom">방 참가</button></div><div class="home-actions"><button id="roomCodeBack" data-i18n="back">뒤로</button></div></div>
-  <div id="roomWaitingScreen" class="online-screen" style="display:none"><h3 data-i18n="waitingTitle">상대를 기다리는 중</h3><p data-i18n="waitingDesc">친구에게 아래 코드를 전달해 줘. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열려.</p><div id="createdRoomCode" class="online-room-code"></div><div class="home-actions"><button id="copyRoomCode" data-i18n="copyCode">코드 복사</button></div></div>
+  <div id="roomWaitingScreen" class="online-screen" style="display:none"><h3 data-i18n="waitingTitle">상대를 기다리는 중</h3><p data-i18n="waitingDesc">친구에게 아래 코드를 전달해 주세요. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열립니다.</p><div id="createdRoomCode" class="online-room-code"></div><div class="home-actions"><button id="copyRoomCode" data-i18n="copyCode">코드 복사</button></div></div>
   <div id="onlineStatus" aria-live="polite"></div>
  </section>
 </section>
@@ -433,7 +433,7 @@ const FLIP_LANG = {
  accountTitle:'FLIP 계정',signup:'회원가입',signin:'로그인',logout:'로그아웃',rankTitle:'온라인 대전 랭킹',rankDesc:'온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.',
  supportTitle:'건의사항 / 문의 보내기',supportSubject:'제목',supportMessage:'건의사항이나 문의 내용을 적어 주세요.',supportSend:'문의 접수',contactLabel:'건의사항이나 문의',
  adminTitle:'FLIP 관리자 센터',adminDesc:'계정, 활동 로그, 문의 및 서버 공지를 관리합니다.',refresh:'새로고침',accountsTitle:'가입 계정 검토',username:'닉네임',joined:'가입일',lastLogin:'최근 접속',games:'전적',logsTitle:'활동 로그',logsHint:'최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.',time:'시간',activity:'활동',details:'상세',announcementTitle:'서버 공지 작성',publish:'공지 게시',supportInbox:'문의 / 건의사항 접수함',
- tagline:'한 수로 뒤집고, 움직이고, 상대의 모든 말을 제거하라.',onlineTitle:'온라인 대전',onlineDesc:'원하는 온라인 대전 방식을 선택해 줘.',quickMatch:'빠른 대전',roomCodeMatch:'방 코드로 대전',back:'뒤로',quickTitle:'빠른 매칭',quickDesc:'현재 접속 중인 상대를 찾고 있어. 최대 60초 동안 검색해.',cancelMatch:'매칭 취소',roomTitle:'방 코드 대전',roomDesc:'새 방을 만들거나 친구가 알려준 방 코드로 참가해.',createRoom:'방 만들기',enterRoomCode:'방 코드 입력',joinRoom:'방 참가',waitingTitle:'상대를 기다리는 중',waitingDesc:'친구에게 아래 코드를 전달해 줘. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열려.',copyCode:'코드 복사',leaveRoom:'방 나가기',gameProgress:'게임 진행',flipPiece:'선택한 말 플립하기',cancel:'선택 취소',newGame:'새 게임',modeTitle:'대전 모드',specialTitle:'특수 능력 6종 (중복 선택 가능)',rulesTitle:'기본 규칙',historyTitle:'기록',usernamePlaceholder:'닉네임 (회원가입 시 입력)',emailPlaceholder:'이메일 주소',passwordPlaceholder:'비밀번호 (6자 이상)',battleTitle:'FLIP 대전 선택',battleQuestion:'어떤 방식으로 대전할까요?',pvp:'2인 대전',easy:'AI 대전 · 쉬움',medium:'AI 대전 · 보통',hard:'AI 대전 · 어려움',online:'온라인 대전',announcementEmpty:'등록된 서버 공지가 없습니다.'},
+ tagline:'한 수로 뒤집고, 움직이고, 상대의 모든 말을 제거하라.',onlineTitle:'온라인 대전',onlineDesc:'원하는 온라인 대전 방식을 선택해 주세요.',quickMatch:'빠른 대전',roomCodeMatch:'방 코드로 대전',back:'뒤로',quickTitle:'빠른 매칭',quickDesc:'현재 접속 중인 상대를 찾고 있습니다. 최대 60초 동안 검색합니다.',cancelMatch:'매칭 취소',roomTitle:'방 코드 대전',roomDesc:'새 방을 만들거나 친구가 알려준 방 코드로 참가해.',createRoom:'방 만들기',enterRoomCode:'방 코드 입력',joinRoom:'방 참가',waitingTitle:'상대를 기다리는 중',waitingDesc:'친구에게 아래 코드를 전달해 주세요. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열립니다.',copyCode:'코드 복사',leaveRoom:'방 나가기',gameProgress:'게임 진행',flipPiece:'선택한 말 플립하기',cancel:'선택 취소',newGame:'새 게임',modeTitle:'대전 모드',specialTitle:'특수 능력 6종 (중복 선택 가능)',rulesTitle:'기본 규칙',historyTitle:'기록',usernamePlaceholder:'닉네임 (회원가입 시 입력)',emailPlaceholder:'이메일 주소',passwordPlaceholder:'비밀번호 (6자 이상)',battleTitle:'FLIP 대전 선택',battleQuestion:'어떤 방식으로 대전할까요?',pvp:'2인 대전',easy:'AI 대전 · 쉬움',medium:'AI 대전 · 보통',hard:'AI 대전 · 어려움',online:'온라인 대전',announcementEmpty:'등록된 서버 공지가 없습니다.'},
  en:{navBattle:'Play',navAccount:'Sign in / Sign up',navRanking:'Leaderboard',navAdmin:'Admin',language:'Language',
  accountTitle:'FLIP Account',signup:'Sign up',signin:'Sign in',logout:'Sign out',rankTitle:'Online Leaderboard',rankDesc:'Only online match wins, losses, and draws are counted. Local and AI matches are excluded.',
  supportTitle:'Send feedback / Contact',supportSubject:'Subject',supportMessage:'Write your suggestion or question here.',supportSend:'Submit request',contactLabel:'Feedback or contact',
@@ -1840,7 +1840,7 @@ function startOnlineHeartbeat(){
   }
   const otherSeen=onlineMyTeam==='blue'?data.guest_seen_at:data.host_seen_at;
   const otherExists=onlineMyTeam==='blue'?!!data.guest_id:!!data.host_id;
-  if(data.status==='playing'&&otherExists&&otherSeen&&Date.now()-new Date(otherSeen).getTime()>40000) onlineStatusEl.innerHTML='<span class="online-disconnect-note">상대의 접속이 끊긴 것 같아. 온라인 방 나가기를 눌러 나갈 수 있어.</span>';
+  if(data.status==='playing'&&otherExists&&otherSeen&&Date.now()-new Date(otherSeen).getTime()>40000) onlineStatusEl.innerHTML='<span class="online-disconnect-note">상대의 접속이 끊긴 것 같습니다. 연결 상태를 확인해 주세요.</span>';
  };
  beat();onlineHeartbeatTimer=setInterval(beat,12000);onlineRoomPollTimer=setInterval(checkOpponent,6000);
 }
@@ -2022,9 +2022,9 @@ async function createQuickQueueRoom(){
   const {data:latest,error:pollError}=await supabaseClient.from('flip_rooms').select('*').eq('id',data.id).maybeSingle();
   if(pollError){onlineStatus('상대 검색 중 서버 확인 오류: '+pollError.message,true);return;}
   if(latest?.status==='playing' && latest.guest_id) await enterQuickQueueMatch(latest);
-  else if(latest?.status==='finished') await cancelQuickQueue('대기방이 서버에서 종료됐어. 다시 빠른 대전을 눌러 줘.');
+  else if(latest?.status==='finished') await cancelQuickQueue('대기방이 서버에서 종료되었습니다. 빠른 대전을 다시 선택해 주세요.');
  },2000);
- quickQueueTimeoutTimer=setTimeout(()=>cancelQuickQueue('60초 동안 접속 중인 상대를 찾지 못해 매칭을 취소했어. 다시 시도해 줘.'),60000);
+ quickQueueTimeoutTimer=setTimeout(()=>cancelQuickQueue('60초 동안 접속 중인 상대를 찾지 못해 매칭이 취소되었습니다. 다시 시도해 주세요.'),60000);
  return true;
 }
 async function quickOnlineMatch(){
@@ -2047,7 +2047,7 @@ async function quickOnlineMatch(){
 document.getElementById('createRoom').addEventListener('click',makeOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',()=>enterOnlineRoom(onlineCodeEl.value));
 document.getElementById('quickMatch').addEventListener('click',quickOnlineMatch);
-document.getElementById('cancelQuickMatch').addEventListener('click',()=>cancelQuickQueue('빠른 대전 매칭을 취소했어.'));
+document.getElementById('cancelQuickMatch').addEventListener('click',()=>cancelQuickQueue('빠른 대전 매칭을 취소했습니다.'));
 document.getElementById('openRoomCode').addEventListener('click',()=>{document.getElementById('onlineHome').style.display='none';document.getElementById('roomCodeScreen').style.display='block';});
 document.getElementById('quickBack').addEventListener('click',()=>cancelQuickQueue('빠른 매칭 화면에서 나왔습니다.'));
 document.getElementById('roomCodeBack').addEventListener('click',()=>{document.getElementById('roomCodeScreen').style.display='none';document.getElementById('onlineHome').style.display='block';});

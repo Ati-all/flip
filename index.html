@@ -250,7 +250,6 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  <button class="menu-btn active" data-page="battle" data-i18n="navBattle">대전</button>
  <button class="menu-btn" data-page="account" data-i18n="navAccount">로그인 / 회원가입</button>
  <button class="menu-btn" data-page="ranking" data-i18n="navRanking">랭킹</button>
- <button class="menu-btn" data-page="rules" data-i18n="navRules">게임 룰</button>
  <button class="menu-btn" id="adminMenuBtn" data-page="admin" data-i18n="navAdmin" style="display:none">관리자</button>
  <label class="language-picker"><span data-i18n="language">언어</span><select id="languageSelect" aria-label="Language"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select></label>
 </nav>
@@ -296,7 +295,20 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  <p id="adminStatus" aria-live="polite"></p>
 </section>
 <section class="announcement-feed" id="announcementFeed" aria-live="polite"></section>
-<section id="rulesPage" class="home-panel" style="display:none;max-width:900px">
+
+<section id="battlePage">
+ <section class="home-panel" id="battleChooser">
+  <h2 data-i18n="battleTitle">FLIP 대전 선택</h2>
+  <p data-i18n="battleQuestion">어떤 방식으로 대전할까요?</p>
+  <div class="home-actions">
+   <button class="home-choice" data-home-mode="pvp" data-i18n="pvp">2인 대전</button>
+   <button class="home-choice" data-home-mode="easy" data-i18n="easy">AI 대전 · 쉬움</button>
+   <button class="home-choice" data-home-mode="medium" data-i18n="medium">AI 대전 · 보통</button>
+   <button class="home-choice" data-home-mode="hard" data-i18n="hard">AI 대전 · 어려움</button>
+   <button class="home-choice online" id="openOnline" data-i18n="online">온라인 대전</button>
+  </div>
+ </section>
+<section id="rulesPage" class="home-panel" style="display:block;max-width:900px;margin:18px auto">
  <h2 data-i18n="rulesPageTitle">FLIP 게임 룰</h2>
  <p data-i18n="rulesIntro">FLIP은 말을 이동하거나 뒤집으며 상대의 말을 포획하는 전략 보드게임입니다. 대전 전에 아래 규칙을 확인해 주세요.</p>
  <section class="admin-section">
@@ -340,18 +352,6 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   </ul>
  </section>
 </section>
-<section id="battlePage">
- <section class="home-panel" id="battleChooser">
-  <h2 data-i18n="battleTitle">FLIP 대전 선택</h2>
-  <p data-i18n="battleQuestion">어떤 방식으로 대전할까요?</p>
-  <div class="home-actions">
-   <button class="home-choice" data-home-mode="pvp" data-i18n="pvp">2인 대전</button>
-   <button class="home-choice" data-home-mode="easy" data-i18n="easy">AI 대전 · 쉬움</button>
-   <button class="home-choice" data-home-mode="medium" data-i18n="medium">AI 대전 · 보통</button>
-   <button class="home-choice" data-home-mode="hard" data-i18n="hard">AI 대전 · 어려움</button>
-   <button class="home-choice online" id="openOnline" data-i18n="online">온라인 대전</button>
-  </div>
- </section>
  <section class="home-panel" id="onlinePanel" style="display:none">
   <h2 data-i18n="onlineTitle">온라인 대전</h2><p data-i18n="onlineDesc">원하는 온라인 대전 방식을 선택해 주세요.</p>
   <div id="onlineHome" class="online-screen"><div class="home-actions"><button id="quickMatch" data-i18n="quickMatch">빠른 대전</button><button id="openRoomCode" data-i18n="roomCodeMatch">방 코드로 대전</button><button id="backChooser" data-i18n="back">뒤로</button></div></div>
@@ -379,6 +379,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <button class="action primary" id="flip" disabled data-i18n="flipPiece">선택한 말 플립하기</button>
   <button class="action" id="cancel" data-i18n="cancel">선택 취소</button>
   <button class="action" id="restart" data-i18n="newGame">새 게임</button>
+  <button class="action" id="returnHome" type="button" data-i18n="returnHome" style="display:none;background:#0f766e;color:#fff">메인 화면으로 이동</button>
 
   <button class="action" id="surrender" style="display:none;background:#fee2e2;color:#991b1b;min-height:44px;font-size:15px;font-weight:900">항복</button>
  </div>
@@ -474,17 +475,17 @@ let latestAdminAnnouncements = [];
 
 /* FLIP 다국어: 한국어/영어/일본어 */
 const FLIP_LANG = {
- ko:{navBattle:'대전',navRules:'게임 룰',rulesPageTitle:'FLIP 게임 룰',rulesIntro:'FLIP은 말을 이동하거나 뒤집으며 상대의 말을 포획하는 전략 보드게임입니다. 대전 전에 아래 규칙을 확인해 주세요.',rulesBoardTitle:'1. 게임 준비',rulesBoard1:'8×8 보드에서 양쪽이 각각 16개의 말로 시작합니다.',rulesBoard2:'파랑은 앞면이 파란색, 뒷면이 흰색이며 빨강은 앞면이 빨간색, 뒷면이 검은색입니다.',rulesBoard3:'각 진영은 경기 시작 전에 특수말 6개의 위치와 능력을 편성합니다.',rulesBoard4:'파랑 진영이 먼저 시작하며 이후 양 팀이 번갈아 한 수씩 진행합니다.',rulesMoveTitle:'2. 이동과 플립',rulesMove1:'앞면 말은 상·하·좌·우 직선 방향으로 최대 2칸 이동할 수 있습니다.',rulesMove2:'뒷면 말은 대각선 방향으로 최대 2칸 이동할 수 있습니다.',rulesMove3:'다른 말이 있는 칸을 통과할 수 없습니다. 이동 경로에 장애물이 있으면 그 너머로 이동할 수 없습니다.',rulesMove4:'자신의 차례에는 말 이동 또는 선택한 말의 앞·뒷면 뒤집기(플립) 중 하나를 할 수 있습니다.',rulesMove5:'상대 말이 자신의 이동 가능 범위에 있으면 해당 칸으로 이동해 포획할 수 있으며, 포획된 말은 보드에서 제거됩니다.',rulesSpecialTitle:'3. 특수말 능력',rulesSpecial1:'수호자: 첫 포획 1회를 방어하고 방어막을 소모합니다.',rulesSpecial2:'올라운더: 앞면은 직선 최대 3칸, 뒷면은 대각선 최대 3칸 이동합니다.',rulesSpecial3:'지휘관: 자신과 인접한 8칸 이내의 아군 말에 이동 거리 +1 효과를 적용합니다.',rulesSpecial4:'차원술사: 게임당 1회, 보드 안의 빈 칸으로 순간이동합니다.',rulesSpecial5:'예언자: 게임당 1회, 이동과 플립을 한 번에 수행합니다.',rulesSpecial6:'광전사: 적을 포획하면 현재 면의 반대 면으로 전환됩니다.',rulesSpecialNote:'특수말은 금색 테두리와 별(★) 표시로 구분됩니다. 편성 단계에서 각 말의 위치와 능력을 선택할 수 있습니다.',rulesEndTitle:'4. 승리·패배·무승부',rulesEnd1:'상대의 말을 모두 포획하면 승리합니다.',rulesEnd2:'말이 1개만 남은 진영은 NON FLIP 상태가 됩니다. NON FLIP 상태의 상대가 피할 수 없는 포획 위협에 놓이면 FLIP MATE로 승리합니다.',rulesEnd3:'양 팀 모두 NON FLIP 상태가 된 뒤 10수 동안 승패가 결정되지 않으면 무승부입니다.',rulesEnd4:'자신의 차례가 시작된 뒤 60초 안에 이동 또는 플립을 완료하지 못하면 시간 초과 패배입니다. 말을 선택하거나 선택을 취소해도 시계는 초기화되지 않습니다.',navAccount:'로그인 / 회원가입',navRanking:'랭킹',navAdmin:'관리자',language:'언어',
+ ko:{returnHome:'메인 화면으로 이동',navBattle:'대전',navRules:'게임 룰',rulesPageTitle:'FLIP 게임 룰',rulesIntro:'FLIP은 말을 이동하거나 뒤집으며 상대의 말을 포획하는 전략 보드게임입니다. 대전 전에 아래 규칙을 확인해 주세요.',rulesBoardTitle:'1. 게임 준비',rulesBoard1:'8×8 보드에서 양쪽이 각각 16개의 말로 시작합니다.',rulesBoard2:'파랑은 앞면이 파란색, 뒷면이 흰색이며 빨강은 앞면이 빨간색, 뒷면이 검은색입니다.',rulesBoard3:'각 진영은 경기 시작 전에 특수말 6개의 위치와 능력을 편성합니다.',rulesBoard4:'파랑 진영이 먼저 시작하며 이후 양 팀이 번갈아 한 수씩 진행합니다.',rulesMoveTitle:'2. 이동과 플립',rulesMove1:'앞면 말은 상·하·좌·우 직선 방향으로 최대 2칸 이동할 수 있습니다.',rulesMove2:'뒷면 말은 대각선 방향으로 최대 2칸 이동할 수 있습니다.',rulesMove3:'다른 말이 있는 칸을 통과할 수 없습니다. 이동 경로에 장애물이 있으면 그 너머로 이동할 수 없습니다.',rulesMove4:'자신의 차례에는 말 이동 또는 선택한 말의 앞·뒷면 뒤집기(플립) 중 하나를 할 수 있습니다.',rulesMove5:'상대 말이 자신의 이동 가능 범위에 있으면 해당 칸으로 이동해 포획할 수 있으며, 포획된 말은 보드에서 제거됩니다.',rulesSpecialTitle:'3. 특수말 능력',rulesSpecial1:'수호자: 첫 포획 1회를 방어하고 방어막을 소모합니다.',rulesSpecial2:'올라운더: 앞면은 직선 최대 3칸, 뒷면은 대각선 최대 3칸 이동합니다.',rulesSpecial3:'지휘관: 자신과 인접한 8칸 이내의 아군 말에 이동 거리 +1 효과를 적용합니다.',rulesSpecial4:'차원술사: 게임당 1회, 보드 안의 빈 칸으로 순간이동합니다.',rulesSpecial5:'예언자: 게임당 1회, 이동과 플립을 한 번에 수행합니다.',rulesSpecial6:'광전사: 적을 포획하면 현재 면의 반대 면으로 전환됩니다.',rulesSpecialNote:'특수말은 금색 테두리와 별(★) 표시로 구분됩니다. 편성 단계에서 각 말의 위치와 능력을 선택할 수 있습니다.',rulesEndTitle:'4. 승리·패배·무승부',rulesEnd1:'상대의 말을 모두 포획하면 승리합니다.',rulesEnd2:'말이 1개만 남은 진영은 NON FLIP 상태가 됩니다. NON FLIP 상태의 상대가 피할 수 없는 포획 위협에 놓이면 FLIP MATE로 승리합니다.',rulesEnd3:'양 팀 모두 NON FLIP 상태가 된 뒤 10수 동안 승패가 결정되지 않으면 무승부입니다.',rulesEnd4:'자신의 차례가 시작된 뒤 60초 안에 이동 또는 플립을 완료하지 못하면 시간 초과 패배입니다. 말을 선택하거나 선택을 취소해도 시계는 초기화되지 않습니다.',navAccount:'로그인 / 회원가입',navRanking:'랭킹',navAdmin:'관리자',language:'언어',
  accountTitle:'FLIP 계정',signup:'회원가입',signin:'로그인',logout:'로그아웃',rankTitle:'온라인 대전 랭킹',rankDesc:'온라인 대전의 승리·패배·무승부만 집계합니다. 2인 대전과 AI 대전은 포함하지 않습니다.',
  supportTitle:'건의사항 / 문의 보내기',supportSubject:'제목',supportMessage:'건의사항이나 문의 내용을 적어 주세요.',supportSend:'문의 접수',contactLabel:'건의사항이나 문의',
  adminTitle:'FLIP 관리자 센터',adminDesc:'계정, 활동 로그, 문의 및 서버 공지를 관리합니다.',refresh:'새로고침',accountsTitle:'가입 계정 검토',username:'닉네임',joined:'가입일',lastLogin:'최근 접속',games:'전적',logsTitle:'활동 로그',logsHint:'최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.',time:'시간',activity:'활동',details:'상세',announcementTitle:'서버 공지 작성',publish:'공지 게시',supportInbox:'문의 / 건의사항 접수함',
  tagline:'한 수로 뒤집고, 움직이고, 상대의 모든 말을 제거하라.',onlineTitle:'온라인 대전',onlineDesc:'원하는 온라인 대전 방식을 선택해 주세요.',quickMatch:'빠른 대전',roomCodeMatch:'방 코드로 대전',back:'뒤로',quickTitle:'빠른 매칭',quickDesc:'현재 접속 중인 상대를 찾고 있습니다. 최대 60초 동안 검색합니다.',cancelMatch:'매칭 취소',roomTitle:'방 코드 대전',roomDesc:'새 방을 만들거나 친구가 알려준 방 코드로 참가해.',createRoom:'방 만들기',enterRoomCode:'방 코드 입력',joinRoom:'방 참가',waitingTitle:'상대를 기다리는 중',waitingDesc:'친구에게 아래 코드를 전달해 주세요. 상대가 접속하면 양쪽에 특수말 편성 화면이 동시에 열립니다.',copyCode:'코드 복사',leaveRoom:'방 나가기',gameProgress:'게임 진행',flipPiece:'선택한 말 플립하기',cancel:'선택 취소',newGame:'새 게임',modeTitle:'대전 모드',specialTitle:'특수 능력 6종 (중복 선택 가능)',rulesTitle:'기본 규칙',historyTitle:'기록',usernamePlaceholder:'닉네임 (회원가입 시 입력)',emailPlaceholder:'이메일 주소',passwordPlaceholder:'비밀번호 (6자 이상)',battleTitle:'FLIP 대전 선택',battleQuestion:'어떤 방식으로 대전할까요?',pvp:'2인 대전',easy:'AI 대전 · 쉬움',medium:'AI 대전 · 보통',hard:'AI 대전 · 어려움',online:'온라인 대전',announcementEmpty:'등록된 서버 공지가 없습니다.'},
- en:{navBattle:'Play',navRules:'Rules',rulesPageTitle:'How to Play FLIP',rulesIntro:'FLIP is a strategy board game where you move or flip your pieces to capture your opponent. Read the rules before playing.',rulesBoardTitle:'1. Setup',rulesBoard1:'Each player starts with 16 pieces on an 8×8 board.',rulesBoard2:'Blue pieces are blue on the front and white on the back; red pieces are red on the front and black on the back.',rulesBoard3:'Before the match, each side selects the positions and abilities of 6 special pieces.',rulesBoard4:'Blue moves first, then players take turns.',rulesMoveTitle:'2. Movement and Flip',rulesMove1:'Front-side pieces move up to 2 squares orthogonally.',rulesMove2:'Back-side pieces move diagonally up to 2 squares.',rulesMove3:'Pieces cannot pass through occupied squares or obstacles.',rulesMove4:'On your turn, either move one piece or flip its front/back side. Completing either action ends your turn.',rulesMove5:'You can capture an opponent piece within your movement range by moving onto its square. Captured pieces are removed.',rulesSpecialTitle:'3. Special Pieces',rulesSpecial1:'Guardian: Blocks the first capture once, consuming its shield.',rulesSpecial2:'All-rounder: Moves up to 3 squares orthogonally on the front and diagonally on the back.',rulesSpecial3:'Commander: Grants +1 movement range to allied pieces in its adjacent 8 squares.',rulesSpecial4:'Dimensionalist: Teleports to an empty square once per game.',rulesSpecial5:'Prophet: Performs a move and flip together once per game.',rulesSpecial6:'Berserker: After capturing an enemy, switches to the opposite side.',rulesSpecialNote:'Special pieces have a gold border and a star (★). Choose their positions and abilities during setup.',rulesEndTitle:'4. Win, Loss and Draw',rulesEnd1:'Capture all of your opponent’s pieces to win.',rulesEnd2:'A side with only one piece enters NON FLIP. If it faces an unavoidable capture threat, the opponent wins by FLIP MATE.',rulesEnd3:'If neither side wins within 10 moves after both sides enter NON FLIP, the game is a draw.',rulesEnd4:'You lose on time if you do not move or flip within 60 seconds of your turn starting. Selecting or deselecting a piece does not reset the clock.',navAccount:'Sign in / Sign up',navRanking:'Leaderboard',navAdmin:'Admin',language:'Language',
+ en:{returnHome:'Return to Main Menu',navBattle:'Play',navRules:'Rules',rulesPageTitle:'How to Play FLIP',rulesIntro:'FLIP is a strategy board game where you move or flip your pieces to capture your opponent. Read the rules before playing.',rulesBoardTitle:'1. Setup',rulesBoard1:'Each player starts with 16 pieces on an 8×8 board.',rulesBoard2:'Blue pieces are blue on the front and white on the back; red pieces are red on the front and black on the back.',rulesBoard3:'Before the match, each side selects the positions and abilities of 6 special pieces.',rulesBoard4:'Blue moves first, then players take turns.',rulesMoveTitle:'2. Movement and Flip',rulesMove1:'Front-side pieces move up to 2 squares orthogonally.',rulesMove2:'Back-side pieces move diagonally up to 2 squares.',rulesMove3:'Pieces cannot pass through occupied squares or obstacles.',rulesMove4:'On your turn, either move one piece or flip its front/back side. Completing either action ends your turn.',rulesMove5:'You can capture an opponent piece within your movement range by moving onto its square. Captured pieces are removed.',rulesSpecialTitle:'3. Special Pieces',rulesSpecial1:'Guardian: Blocks the first capture once, consuming its shield.',rulesSpecial2:'All-rounder: Moves up to 3 squares orthogonally on the front and diagonally on the back.',rulesSpecial3:'Commander: Grants +1 movement range to allied pieces in its adjacent 8 squares.',rulesSpecial4:'Dimensionalist: Teleports to an empty square once per game.',rulesSpecial5:'Prophet: Performs a move and flip together once per game.',rulesSpecial6:'Berserker: After capturing an enemy, switches to the opposite side.',rulesSpecialNote:'Special pieces have a gold border and a star (★). Choose their positions and abilities during setup.',rulesEndTitle:'4. Win, Loss and Draw',rulesEnd1:'Capture all of your opponent’s pieces to win.',rulesEnd2:'A side with only one piece enters NON FLIP. If it faces an unavoidable capture threat, the opponent wins by FLIP MATE.',rulesEnd3:'If neither side wins within 10 moves after both sides enter NON FLIP, the game is a draw.',rulesEnd4:'You lose on time if you do not move or flip within 60 seconds of your turn starting. Selecting or deselecting a piece does not reset the clock.',navAccount:'Sign in / Sign up',navRanking:'Leaderboard',navAdmin:'Admin',language:'Language',
  accountTitle:'FLIP Account',signup:'Sign up',signin:'Sign in',logout:'Sign out',rankTitle:'Online Leaderboard',rankDesc:'Only online match wins, losses, and draws are counted. Local and AI matches are excluded.',
  supportTitle:'Send feedback / Contact',supportSubject:'Subject',supportMessage:'Write your suggestion or question here.',supportSend:'Submit request',contactLabel:'Feedback or contact',
  adminTitle:'FLIP Admin Center',adminDesc:'Review accounts, activity logs, support requests, and server announcements.',refresh:'Refresh',accountsTitle:'Registered accounts',username:'Username',joined:'Joined',lastLogin:'Last seen',games:'Record',logsTitle:'Activity logs',logsHint:'Recent sign-ups, logins, match records, support requests, and announcement activity.',time:'Time',activity:'Activity',details:'Details',announcementTitle:'Publish server announcement',publish:'Publish',supportInbox:'Support inbox',
  tagline:'Flip, move, and capture every opposing piece.',onlineTitle:'Online Match',onlineDesc:'Choose an online match option.',quickMatch:'Quick Match',roomCodeMatch:'Join with Room Code',back:'Back',quickTitle:'Quick Matchmaking',quickDesc:'Searching for an online opponent. Search time: up to 60 seconds.',cancelMatch:'Cancel Match',roomTitle:'Room Code Match',roomDesc:'Create a room or join with a code from a friend.',createRoom:'Create Room',enterRoomCode:'Enter room code',joinRoom:'Join Room',waitingTitle:'Waiting for an opponent',waitingDesc:'Share this code with a friend. Both players will open special-piece setup when they connect.',copyCode:'Copy Code',leaveRoom:'Leave Room',gameProgress:'Game Status',flipPiece:'Flip Selected Piece',cancel:'Cancel Selection',newGame:'New Game',modeTitle:'Match Mode',specialTitle:'Six Special Abilities (duplicates allowed)',rulesTitle:'Basic Rules',historyTitle:'Game Log',usernamePlaceholder:'Username (for sign-up)',emailPlaceholder:'Email address',passwordPlaceholder:'Password (at least 6 characters)',battleTitle:'Choose a FLIP match',battleQuestion:'Choose your game mode',pvp:'Local 2-player',easy:'AI · Easy',medium:'AI · Normal',hard:'AI · Hard',online:'Online match',announcementEmpty:'No server announcements yet.'},
- ja:{navBattle:'対戦',navRules:'ルール',rulesPageTitle:'FLIP ゲームルール',rulesIntro:'FLIPは駒を移動・反転させて相手の駒を捕獲する戦略ボードゲームです。対戦前にルールを確認してください。',rulesBoardTitle:'1. ゲームの準備',rulesBoard1:'8×8の盤面で、各プレイヤーは16個の駒を使用します。',rulesBoard2:'青は表が青・裏が白、赤は表が赤・裏が黒です。',rulesBoard3:'対戦開始前に各陣営は特殊駒6個の位置と能力を編成します。',rulesBoard4:'青が先手で、その後は交互に手を進めます。',rulesMoveTitle:'2. 移動と反転',rulesMove1:'表の駒は上下左右に最大2マス移動できます。',rulesMove2:'裏の駒は斜めに最大2マス移動できます。',rulesMove3:'他の駒や障害物を通り抜けることはできません。',rulesMove4:'自分のターンでは駒の移動または表裏の反転のどちらか一つを行います。',rulesMove5:'移動範囲内の相手の駒のマスに移動すると捕獲でき、捕獲された駒は盤面から取り除かれます。',rulesSpecialTitle:'3. 特殊駒の能力',rulesSpecial1:'守護者：最初の捕獲を1回防ぎ、シールドを消費します。',rulesSpecial2:'オールラウンダー：表では直線に最大3マス、裏では斜めに最大3マス移動します。',rulesSpecial3:'司令官：隣接する8マス以内の味方駒に移動距離+1を付与します。',rulesSpecial4:'次元術師：1ゲームに1回、空いているマスへテレポートします。',rulesSpecial5:'預言者：1ゲームに1回、移動と反転を同時に行います。',rulesSpecial6:'狂戦士：敵を捕獲すると反対面に切り替わります。',rulesSpecialNote:'特殊駒は金色の枠と星（★）で表示されます。編成時に位置と能力を選択します。',rulesEndTitle:'4. 勝敗・引き分け',rulesEnd1:'相手の駒をすべて捕獲すると勝利です。',rulesEnd2:'駒が1個だけ残るとNON FLIP状態になります。避けられない捕獲の脅威に陥るとFLIP MATEで敗北します。',rulesEnd3:'両陣営がNON FLIPになった後、10手以内に勝敗が決まらない場合は引き分けです。',rulesEnd4:'自分のターン開始から60秒以内に移動または反転を完了できない場合、時間切れで敗北します。駒の選択・解除では時計はリセットされません。',navAccount:'ログイン / 新規登録',navRanking:'ランキング',navAdmin:'管理者',language:'言語',
+ ja:{returnHome:'メイン画面へ戻る',navBattle:'対戦',navRules:'ルール',rulesPageTitle:'FLIP ゲームルール',rulesIntro:'FLIPは駒を移動・反転させて相手の駒を捕獲する戦略ボードゲームです。対戦前にルールを確認してください。',rulesBoardTitle:'1. ゲームの準備',rulesBoard1:'8×8の盤面で、各プレイヤーは16個の駒を使用します。',rulesBoard2:'青は表が青・裏が白、赤は表が赤・裏が黒です。',rulesBoard3:'対戦開始前に各陣営は特殊駒6個の位置と能力を編成します。',rulesBoard4:'青が先手で、その後は交互に手を進めます。',rulesMoveTitle:'2. 移動と反転',rulesMove1:'表の駒は上下左右に最大2マス移動できます。',rulesMove2:'裏の駒は斜めに最大2マス移動できます。',rulesMove3:'他の駒や障害物を通り抜けることはできません。',rulesMove4:'自分のターンでは駒の移動または表裏の反転のどちらか一つを行います。',rulesMove5:'移動範囲内の相手の駒のマスに移動すると捕獲でき、捕獲された駒は盤面から取り除かれます。',rulesSpecialTitle:'3. 特殊駒の能力',rulesSpecial1:'守護者：最初の捕獲を1回防ぎ、シールドを消費します。',rulesSpecial2:'オールラウンダー：表では直線に最大3マス、裏では斜めに最大3マス移動します。',rulesSpecial3:'司令官：隣接する8マス以内の味方駒に移動距離+1を付与します。',rulesSpecial4:'次元術師：1ゲームに1回、空いているマスへテレポートします。',rulesSpecial5:'預言者：1ゲームに1回、移動と反転を同時に行います。',rulesSpecial6:'狂戦士：敵を捕獲すると反対面に切り替わります。',rulesSpecialNote:'特殊駒は金色の枠と星（★）で表示されます。編成時に位置と能力を選択します。',rulesEndTitle:'4. 勝敗・引き分け',rulesEnd1:'相手の駒をすべて捕獲すると勝利です。',rulesEnd2:'駒が1個だけ残るとNON FLIP状態になります。避けられない捕獲の脅威に陥るとFLIP MATEで敗北します。',rulesEnd3:'両陣営がNON FLIPになった後、10手以内に勝敗が決まらない場合は引き分けです。',rulesEnd4:'自分のターン開始から60秒以内に移動または反転を完了できない場合、時間切れで敗北します。駒の選択・解除では時計はリセットされません。',navAccount:'ログイン / 新規登録',navRanking:'ランキング',navAdmin:'管理者',language:'言語',
  accountTitle:'FLIP アカウント',signup:'新規登録',signin:'ログイン',logout:'ログアウト',rankTitle:'オンラインランキング',rankDesc:'オンライン対戦の勝敗のみ集計します。ローカル対戦とAI対戦は含まれません。',
  supportTitle:'ご意見・お問い合わせ',supportSubject:'件名',supportMessage:'ご意見やお問い合わせ内容を入力してください。',supportSend:'送信',contactLabel:'ご意見・お問い合わせ',
  adminTitle:'FLIP 管理センター',adminDesc:'アカウント、操作ログ、お問い合わせ、サーバー告知を管理します。',refresh:'更新',accountsTitle:'登録アカウント',username:'ユーザー名',joined:'登録日',lastLogin:'最終アクセス',games:'戦績',logsTitle:'操作ログ',logsHint:'登録、ログイン、対戦記録、お問い合わせ、告知の履歴です。',time:'日時',activity:'操作',details:'詳細',announcementTitle:'サーバー告知を作成',publish:'告知を公開',supportInbox:'お問い合わせ一覧',
@@ -1450,6 +1451,7 @@ function render(){
   const surrenderBtn=document.getElementById("surrender");
   surrenderBtn.style.display=gameMode==="online"?"block":"none";
   surrenderBtn.disabled=gameOver||!onlineRoom||!onlineMatchStarted;
+  document.getElementById('returnHome').style.display=gameOver?'block':'none';
   document.getElementById('cancel').disabled=animating||!selected||isAITurn();
   
   updateSkillButtons();
@@ -1605,6 +1607,18 @@ document.getElementById('cancel').addEventListener('click',()=>{
 });
 
 document.getElementById('restart').addEventListener('click',init);
+document.getElementById('returnHome').addEventListener('click',()=>{
+ document.body.dataset.started='no';
+ gameMain.style.display='none';
+ document.getElementById('battleChooser').style.display='block';
+ document.getElementById('onlinePanel').style.display='none';
+ document.getElementById('onlineHome').style.display='block';
+ document.getElementById('quickMatchScreen').style.display='none';
+ document.getElementById('roomCodeScreen').style.display='none';
+ document.getElementById('roomWaitingScreen').style.display='none';
+ showPage('battle');
+ window.scrollTo({top:0,behavior:'smooth'});
+});
 
 function declareDraw(){
   gameOver=true;
@@ -1784,13 +1798,12 @@ modeButtons.forEach(btn=>btn.addEventListener('click',()=>{
 
 
 // 메인 메뉴와 첫 화면 대전 선택
-const accountPage=document.getElementById('accountPage'), battlePage=document.getElementById('battlePage'), rulesPage=document.getElementById('rulesPage'), gameMain=document.getElementById('gameMain'), adminPage=document.getElementById('adminPage');
+const accountPage=document.getElementById('accountPage'), battlePage=document.getElementById('battlePage'), gameMain=document.getElementById('gameMain'), adminPage=document.getElementById('adminPage');
 function showPage(page){
  document.querySelectorAll('.menu-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  accountPage.style.display=page==='account'||page==='ranking'?'grid':'none';
  adminPage.style.display=page==='admin'&&currentIsAdmin?'block':'none';
  battlePage.style.display=page==='battle'?'block':'none';
- rulesPage.style.display=page==='rules'?'block':'none';
  document.getElementById('announcementFeed').style.display=page==='battle'?'block':'none';
  if(page==='admin'&&currentIsAdmin)loadAdminDashboard();
  gameMain.style.display=page==='battle'&&document.body.dataset.started==='yes'?'grid':'none';

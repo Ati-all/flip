@@ -1681,7 +1681,9 @@ function showPage(page){
  if(page==='ranking'){document.querySelector('.account-panel').style.display='none';document.querySelector('.rank-panel').style.display='block';refreshLeaderboard();}
 }
 document.querySelectorAll('.menu-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);\ndocument.getElementById('adminApplyPenalty').addEventListener('click',adminApplyPenalty);\ndocument.getElementById('adminSendNotice').addEventListener('click',adminSendPrivateNotice);
+document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);
+document.getElementById('adminApplyPenalty').addEventListener('click',adminApplyPenalty);
+document.getElementById('adminSendNotice').addEventListener('click',adminSendPrivateNotice);
 document.getElementById('publishAnnouncementBtn').addEventListener('click',publishFlipAnnouncement);
 document.getElementById('sendSupportBtn').addEventListener('click',submitFlipSupport);
 document.getElementById('adminSupport').addEventListener('change',async e=>{if(!e.target.matches('.ticket-status'))return;const {error}=await supabaseClient.rpc('admin_update_flip_support',{p_id:e.target.dataset.ticketId,p_status:e.target.value});if(error){document.getElementById('adminStatus').textContent='문의 상태 변경 실패: '+error.message;}else{document.getElementById('adminStatus').textContent='문의 상태를 변경했습니다.';loadAdminDashboard();}});

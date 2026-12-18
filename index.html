@@ -24,6 +24,9 @@ main{max-width:1050px;margin:auto;padding:12px;display:grid;grid-template-column
 .status{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .turn{font-weight:800;font-size:18px;color:#172033}
 .counts{color:var(--muted);font-size:14px;font-weight:600}
+.turn-clock{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:5px 9px;border-radius:7px;background:#eaf1ff;color:#1d4ed8;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+.turn-clock.warning{background:#fff1f2;color:#be123c}
+.turn-clock.waiting{background:#f1f5f9;color:#64748b}
 .board-wrap{width:100%;display:grid;grid-template-columns:22px 1fr;grid-template-rows:22px 1fr 22px;gap:4px;align-items:center}
 .coord-corner{width:22px;height:22px}
 .coord-cols{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));text-align:center;font-size:11.5px;font-weight:800;color:#475569;letter-spacing:0.5px;user-select:none}
@@ -315,7 +318,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 </section>
 <main id="gameMain" style="display:none">
 <section class="panel">
- <div class="status"><div class="turn" id="turn">파랑의 차례</div><div class="counts" id="counts">파랑 16 · 빨강 16</div></div>
+ <div class="status"><div><div class="turn" id="turn">파랑의 차례</div><div class="turn-clock" id="turnClock" aria-live="off">남은 시간 01:00</div></div><div class="counts" id="counts">파랑 16 · 빨강 16</div></div>
  <div class="board-wrap">
   <div class="coord-corner"></div>
   <div class="coord-cols" id="coordColsTop"></div>
@@ -367,6 +370,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  
  <h2 style="margin-top:16px" data-i18n="rulesTitle">기본 규칙</h2>
  <p><b>앞면</b>은 직선 2칸, <b>뒷면</b>은 대각선 2칸 이동 (장애물 통과 불가). 말이 1개 남으면 <b>NON FLIP</b> 상태가 되며, 수비팀이 <b>NON FLIP</b>일 때 공격팀 차례에 수비 말의 모든 이동 경로/현재 위치가 다음 수에 잡히는 외통 상태가 되면 <b>FLIP MATE</b>입니다.</p>
+ <p><b>시간 초과 규칙:</b> 대전 중 자신의 차례가 시작된 뒤 <b>1분(60초)</b> 안에 이동 또는 플립을 완료하지 못하면 시간 초과로 패배합니다. 말을 선택하거나 선택을 취소하는 행동은 시간을 초기화하지 않습니다. 상대의 차례가 되면 시계가 1분으로 초기화됩니다.</p>
  <p><b>무승부 규칙:</b> 양 팀 모두 <b>NON FLIP</b> 상태가 된 뒤 10수 동안 승패가 결정되지 않으면 무승부입니다.</p>
  <div class="legend">
   <div><span class="swatch bf"></span>파랑 앞면</div>
@@ -670,6 +674,8 @@ let aiThinking=false;
 let animating=false;
 let mutualNonFlipActive=false;
 let mutualNonFlipTurns=0;
+let turnStartedAt=Date.now();
+let turnClockTimer=null;
 
 function formatCoord(r, c){
   return `${COL_LABELS[c]},${r + 1}`;
@@ -743,6 +749,7 @@ let prophetUsed = {blue:false, red:false};
 // 초기 화면 및 '새 게임'에서는 편성 모달 없이 즉시 플레이 가능한 상태로 초기화
 function init(){
   resultRecorded=false;
+  turnStartedAt=Date.now();
   board=Array.from({length:8},()=>Array(8).fill(null));
   for(let c=0;c<8;c++){
     board[0][c]={team:'red',front:false,special:null};
@@ -800,7 +807,7 @@ function startMatchWithModeSetup(mode){
     board[6][c]={team:'blue',front:true,special:null};
     board[7][c]={team:'blue',front:false,special:null};
   }
-  turn='blue';selected=null;legal=[];gameOver=false;
+  turn='blue';selected=null;legal=[];gameOver=false;turnStartedAt=Date.now();
   logs=['대전 모드가 선택되어 특수말 편성을 진행합니다.'];
   mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;animating=false;
   teleportUsed = {blue:false, red:false};
@@ -1312,7 +1319,29 @@ function animateGuardianBounce(fromR, fromC, toR, toC, onDone){
   }
 }
 
+function updateTurnClock(){
+ const el=document.getElementById('turnClock');
+ if(!el)return;
+ if(gameOver){el.textContent='시간 종료';el.classList.remove('warning','waiting');return;}
+ if(gameMode==='online'&&!onlineMatchStarted){el.textContent='대전 시작 대기';el.classList.add('waiting');el.classList.remove('warning');return;}
+ const remaining=Math.max(0,60000-(Date.now()-(Number(turnStartedAt)||Date.now())));
+ const seconds=Math.ceil(remaining/1000);
+ el.textContent='남은 시간 '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ el.classList.toggle('warning',seconds<=15);
+ el.classList.remove('waiting');
+ if(remaining<=0&&!gameOver){
+  if(gameMode==='online'&&onlineMyTeam!==turn)return;
+  const loser=turn,winner=loser==='blue'?'red':'blue';
+  gameOver=true;
+  const loserName=loser==='blue'?'파랑':'빨강',winnerName=winner==='blue'?'파랑':'빨강';
+  logs.push(loserName+' 시간 초과 · '+winnerName+' 승리');
+  msg.textContent=loserName+' 진영이 1분 동안 수를 두지 않아 '+winnerName+' 진영이 승리했습니다.';
+  render();
+  if(gameMode==='online') completeOnlineMatch(winner,'1분 제한시간 초과');
+ }
+}
 function render(){
+  updateTurnClock();
   boardEl.innerHTML='';
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
     let cell=document.createElement('button');
@@ -1595,6 +1624,7 @@ function finishMove(){
     return;
   }
   turn=other;
+  turnStartedAt=Date.now();
   selected=null;legal=[];activeSkill=null;
   msg.textContent=`${turn==='blue'?'파랑':'빨강'} 차례입니다. 말 하나를 선택하세요.`;
   if(updateMutualNonFlip()) return;
@@ -1755,7 +1785,7 @@ document.getElementById('surrender').addEventListener('click',()=>{
  render();
 });
 function onlineSnapshot(){
- return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns,setupReady:{...onlineSetupReady}};
+ return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns,turnStartedAt,setupReady:{...onlineSetupReady}};
 }
 function startOnlineHeartbeat(){
  if(onlineHeartbeatTimer) clearInterval(onlineHeartbeatTimer);
@@ -1801,6 +1831,7 @@ function applyOnlineSnapshot(snap){
  logs=Array.isArray(snap.logs)?snap.logs:[];
  mutualNonFlipActive=!!snap.mutualNonFlipActive;
  mutualNonFlipTurns=Number(snap.mutualNonFlipTurns)||0;
+ turnStartedAt=Number(snap.turnStartedAt)||Date.now();
  if(snap.setupReady) onlineSetupReady={blue:!!snap.setupReady.blue,red:!!snap.setupReady.red};
  selected=null;legal=[];activeSkill=null;aiThinking=false;animating=false;
  msg.textContent=gameOver?'대전이 종료되었습니다.':(turn===onlineMyTeam?'내 차례입니다. 수를 두세요.':'상대 차례입니다. 기다려 주세요.');
@@ -1825,7 +1856,7 @@ async function persistOnlineSetup(team,chosen){
 function showOnlineSetup(team){onlineMatchStarted=false;showSetupModal(team,async chosen=>{const ok=await persistOnlineSetup(team,chosen);if(!ok) showOnlineSetup(team);});}
 function maybeStartOnlineMatch(){
  if(!onlineRoom || onlineMatchStarted || !onlineSetupReady.blue || !onlineSetupReady.red) return;
- onlineMatchStarted=true;setupModal.classList.remove('active');
+ onlineMatchStarted=true;turnStartedAt=Date.now();setupModal.classList.remove('active');
  logs.push('양쪽 특수말 편성이 완료되었습니다. 온라인 대전 시작!');
  msg.textContent=onlineMyTeam===turn?'내 차례입니다. 수를 두세요.':'파랑이 먼저 시작합니다. 파랑의 첫 수가 끝나면 빨강 차례가 됩니다.';
  onlineStatus('양쪽 특수말 편성 완료 · '+(onlineMyTeam==='blue'?'파랑':'빨강')+' 진영으로 대전 중');
@@ -1997,6 +2028,8 @@ document.getElementById('copyRoomCode').addEventListener('click',()=>{const code
 document.getElementById('leaveOnlineRoom').addEventListener('click',()=>{if(confirm('온라인 방에서 나갈까? 상대에게도 방 종료가 전달돼.')) exitOnlineRoom('온라인 방에서 나왔어.',true);});
 
 init();
+if(turnClockTimer) clearInterval(turnClockTimer);
+turnClockTimer=setInterval(updateTurnClock,250);
 </script>
 </body>
 </html>

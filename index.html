@@ -269,6 +269,16 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   <div class="auth-actions" id="signedInActions" style="display:none">
    <button id="signOutBtn" type="button" class="secondary" data-i18n="logout">로그아웃</button>
   </div>
+  <div class="support-box" id="passwordChangePanel" style="display:none">
+   <h3>내 비밀번호 변경</h3>
+   <p class="admin-hint">기존 비밀번호를 조회할 수는 없지만, 현재 비밀번호를 확인한 뒤 새 비밀번호로 변경할 수 있어요.</p>
+   <input id="myCurrentPassword" type="password" autocomplete="current-password" placeholder="현재 비밀번호">
+   <input id="myNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="새 비밀번호 (8~72자)">
+   <input id="myNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="새 비밀번호 다시 입력">
+   <label style="display:flex;gap:8px;align-items:center"><input id="showMyPasswords" type="checkbox" style="width:auto"> 입력한 비밀번호 보기</label>
+   <button id="changeMyPasswordBtn" type="button">비밀번호 변경</button>
+   <p id="myPasswordStatus" aria-live="polite"></p>
+  </div>
   <div id="authStatus" aria-live="polite">로그인하면 온라인 대전 승패가 랭킹에 기록됩니다.</div>
   <div class="support-box">
    <h3 data-i18n="supportTitle">건의사항 / 문의 보내기</h3>
@@ -416,13 +426,16 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
 <script>
 const SUPABASE_URL = 'https://zdupkeymnkktefzmqhyd.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_oKKmUBVyRz4KNvEhGWfKqw_5AhdMSP2';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// 이전 버전의 자동 로그인 토큰을 정리하고 세션은 메모리에만 보관합니다.
+try{localStorage.removeItem('sb-zdupkeymnkktefzmqhyd-auth-token');}catch(_){}
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
 let currentUser = null;
 let currentProfile = null;
 let resultRecorded = false;
 let currentIsAdmin = false;
 let adminSelectedUser = null;
 let flipPresenceTimer = null;
+let latestAdminAnnouncements = [];
 
 /* FLIP 다국어: 한국어/영어/일본어 */
 const FLIP_LANG = {
@@ -509,13 +522,14 @@ async function loadAdminDashboard(){
  const {data,error}=await supabaseClient.rpc('admin_get_flip_dashboard');
  if(error){status.textContent='관리자 정보를 불러오지 못했습니다: '+error.message;return;}
  const accounts=data.accounts||[], logs=data.logs||[], support=data.support||[], announcements=data.announcements||[];
+ latestAdminAnnouncements=announcements;
  document.getElementById('adminStats').innerHTML=[
   ['가입 계정',accounts.length],['최근 활동 로그',logs.length],['미처리 문의',support.filter(x=>x.status!=='closed').length]
  ].map(x=>'<div class="admin-stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
  document.getElementById('adminAccounts').innerHTML=accounts.map(a=>{const online=a.last_seen_at && (Date.now()-new Date(a.last_seen_at).getTime()<45000);const penalty=a.ban_until && new Date(a.ban_until)>new Date()?'밴':a.timeout_until && new Date(a.timeout_until)>new Date()?'타임아웃':'';return '<tr><td>'+escapeHtml(a.username||'—')+'</td><td>'+escapeHtml(a.email||'')+'</td><td>'+dateLabel(a.created_at)+'</td><td>'+dateLabel(a.last_sign_in_at)+'</td><td>'+a.games+'전 · '+a.wins+'승 '+a.losses+'패 '+a.draws+'무</td><td>'+(online?'접속 중':'오프라인')+'<br><small>'+escapeHtml(a.page_state||'—')+(a.game_mode?' · '+escapeHtml(a.game_mode):'')+'</small><br><small>'+dateLabel(a.last_seen_at)+'</small></td><td><button type="button" onclick="adminSelectAccount(\''+a.id+'\',\''+escapeHtml(a.username||a.email||'계정')+'\')">관리</button> '+(penalty?'<b>'+penalty+'</b>':'')+'</td></tr>';}).join('')||'<tr><td colspan="7">계정이 없습니다.</td></tr>';
  document.getElementById('adminLogs').innerHTML=logs.map(l=>'<tr><td>'+dateLabel(l.created_at)+'</td><td>'+escapeHtml(l.email||l.user_id||'—')+'</td><td>'+escapeHtml(l.event)+'</td><td>'+escapeHtml(JSON.stringify(l.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4">로그가 없습니다.</td></tr>';
  document.getElementById('adminSupport').innerHTML=support.map(t=>'<div class="admin-ticket"><strong>'+escapeHtml(t.subject)+'</strong> · '+escapeHtml(t.email||'비회원')+' · '+dateLabel(t.created_at)+'<p>'+escapeHtml(t.message)+'</p><label>상태 <select data-ticket-id="'+t.id+'" class="ticket-status"><option value="open" '+(t.status==='open'?'selected':'')+'>접수</option><option value="reviewing" '+(t.status==='reviewing'?'selected':'')+'>검토 중</option><option value="closed" '+(t.status==='closed'?'selected':'')+'>완료</option></select></label></div>').join('')||'<p>접수된 문의가 없습니다.</p>';
- document.getElementById('adminAnnouncements').innerHTML=announcements.map(a=>'<div class="admin-announcement"><strong>'+escapeHtml(a.title)+'</strong> · '+dateLabel(a.created_at)+'<p>'+escapeHtml(a.body)+'</p></div>').join('')||'<p>게시된 공지가 없습니다.</p>';
+ document.getElementById('adminAnnouncements').innerHTML=announcements.map(a=>'<div class="admin-announcement"><strong>'+escapeHtml(a.title)+'</strong> · '+dateLabel(a.created_at)+' · <b>'+(a.published?'게시 중':'닫힘')+'</b><p>'+escapeHtml(a.body)+'</p><button type="button" data-ann-action="edit" data-ann-id="'+a.id+'">수정</button> <button type="button" data-ann-action="toggle" data-ann-id="'+a.id+'">'+(a.published?'공지 닫기':'다시 게시')+'</button></div>').join('')||'<p>등록된 공지가 없습니다.</p>';
  status.textContent='관리자 데이터 '+accounts.length+'개 계정 / '+logs.length+'개 로그를 불러왔습니다.';
 }
 let adminSelectedLabel='';
@@ -540,6 +554,45 @@ async function adminResetSelectedPassword(){
 async function enforceFlipAccountAccess(){if(!currentUser)return true;const {data,error}=await supabaseClient.rpc('get_my_flip_access');if(error){setAuthStatus('계정 상태 확인에 실패했습니다. 잠시 후 다시 로그인해 주세요.',true);return false;}for(const n of (data.notifications||[])){alert('FLIP 개인 알림\\n\\n'+n.title+'\\n\\n'+n.body);await supabaseClient.rpc('mark_flip_notification_read',{p_id:n.id});}const now=Date.now();if(data.banned || (data.timeout_until && new Date(data.timeout_until).getTime()>now)){const reason=data.reason||'관리자에 의해 게임 이용이 제한되었습니다.';const until=data.banned?'영구 밴':new Date(data.timeout_until).toLocaleString();await supabaseClient.auth.signOut();currentUser=null;currentProfile=null;renderAuth();setAuthStatus('게임 이용 제한: '+reason+' · 종료: '+until,true);return false;}return true;}
 async function sendFlipPresence(){if(!currentUser)return;const inGame=document.getElementById('gameMain')?.style.display!=='none';await supabaseClient.rpc('flip_presence_heartbeat',{p_page_state:inGame?'game':'site',p_game_mode:inGame?(typeof gameMode!=='undefined'?gameMode:null):null});}
 function startFlipPresence(){if(flipPresenceTimer)clearInterval(flipPresenceTimer);if(!currentUser)return;sendFlipPresence();flipPresenceTimer=setInterval(sendFlipPresence,15000);}
+async function adminEditAnnouncement(id){
+ if(!currentIsAdmin)return;
+ const a=latestAdminAnnouncements.find(x=>x.id===id);if(!a)return;
+ const title=prompt('공지 제목을 수정하세요.',a.title);if(title===null)return;
+ const body=prompt('공지 내용을 수정하세요.',a.body);if(body===null)return;
+ const level=prompt('유형을 입력하세요: info / important / maintenance',a.level);if(level===null)return;
+ const {error}=await supabaseClient.rpc('admin_update_flip_announcement',{p_id:id,p_title:title,p_body:body,p_level:level,p_published:a.published});
+ if(error){document.getElementById('adminStatus').textContent='공지 수정 실패: '+error.message;return;}
+ document.getElementById('adminStatus').textContent='공지를 수정했습니다.';
+ await Promise.all([loadAdminDashboard(),loadPublicAnnouncements()]);
+}
+async function adminToggleAnnouncement(id){
+ if(!currentIsAdmin)return;
+ const a=latestAdminAnnouncements.find(x=>x.id===id);if(!a)return;
+ const next=!a.published;
+ if(!confirm(next?'이 공지를 다시 게시할까요?':'이 공지를 닫아 사용자 화면에서 숨길까요?'))return;
+ const {error}=await supabaseClient.rpc('admin_update_flip_announcement',{p_id:id,p_title:a.title,p_body:a.body,p_level:a.level,p_published:next});
+ if(error){document.getElementById('adminStatus').textContent='공지 상태 변경 실패: '+error.message;return;}
+ document.getElementById('adminStatus').textContent=next?'공지를 다시 게시했습니다.':'공지를 닫았습니다.';
+ await Promise.all([loadAdminDashboard(),loadPublicAnnouncements()]);
+}
+async function changeMyPassword(){
+ if(!currentUser?.email){document.getElementById('myPasswordStatus').textContent='로그인 후 이용해 주세요.';return;}
+ const current=document.getElementById('myCurrentPassword').value;
+ const next=document.getElementById('myNewPassword').value;
+ const confirmNext=document.getElementById('myNewPasswordConfirm').value;
+ const status=document.getElementById('myPasswordStatus');
+ if(!current){status.textContent='현재 비밀번호를 입력해 주세요.';return;}
+ if(next.length<8||next.length>72){status.textContent='새 비밀번호는 8~72자로 입력해 주세요.';return;}
+ if(next!==confirmNext){status.textContent='새 비밀번호가 서로 일치하지 않습니다.';return;}
+ if(current===next){status.textContent='현재 비밀번호와 다른 비밀번호를 입력해 주세요.';return;}
+ status.textContent='현재 비밀번호 확인 중...';
+ const verified=await supabaseClient.auth.signInWithPassword({email:currentUser.email,password:current});
+ if(verified.error){status.textContent='현재 비밀번호가 올바르지 않습니다.';return;}
+ const {error}=await supabaseClient.auth.updateUser({password:next});
+ if(error){status.textContent='비밀번호 변경 실패: '+error.message;return;}
+ ['myCurrentPassword','myNewPassword','myNewPasswordConfirm'].forEach(id=>document.getElementById(id).value='');
+ status.textContent='비밀번호가 변경되었습니다. 다음 로그인부터 새 비밀번호를 사용하세요.';
+}
 async function publishFlipAnnouncement(){
  if(!currentIsAdmin){alert('관리자 권한이 필요합니다.');return;}
  const title=document.getElementById('announcementTitle').value.trim();
@@ -566,6 +619,7 @@ function renderAuth(){
   authFieldsEl.style.display=signed?'none':'grid';
   authActionsEl.style.display=signed?'none':'flex';
   signedInActionsEl.style.display=signed?'flex':'none';
+  document.getElementById('passwordChangePanel').style.display=signed?'block':'none';
   if(signed){
     setAuthStatus(`${currentProfile?.username || '플레이어'}님 로그인됨 · 온라인 대전 결과가 랭킹에 반영됩니다.`);
   } else {
@@ -1731,6 +1785,9 @@ document.getElementById('adminApplyPenalty').addEventListener('click',adminApply
 document.getElementById('adminResetPassword').addEventListener('click',adminResetSelectedPassword);
 document.getElementById('adminSendNotice').addEventListener('click',adminSendPrivateNotice);
 document.getElementById('publishAnnouncementBtn').addEventListener('click',publishFlipAnnouncement);
+document.getElementById('adminAnnouncements').addEventListener('click',e=>{const b=e.target.closest('[data-ann-action]');if(!b)return;const id=b.dataset.annId;if(b.dataset.annAction==='edit')adminEditAnnouncement(id);else if(b.dataset.annAction==='toggle')adminToggleAnnouncement(id);});
+document.getElementById('changeMyPasswordBtn').addEventListener('click',changeMyPassword);
+document.getElementById('showMyPasswords').addEventListener('change',e=>{const type=e.target.checked?'text':'password';['myCurrentPassword','myNewPassword','myNewPasswordConfirm'].forEach(id=>document.getElementById(id).type=type);});
 document.getElementById('sendSupportBtn').addEventListener('click',submitFlipSupport);
 document.getElementById('adminSupport').addEventListener('change',async e=>{if(!e.target.matches('.ticket-status'))return;const {error}=await supabaseClient.rpc('admin_update_flip_support',{p_id:e.target.dataset.ticketId,p_status:e.target.value});if(error){document.getElementById('adminStatus').textContent='문의 상태 변경 실패: '+error.message;}else{document.getElementById('adminStatus').textContent='문의 상태를 변경했습니다.';loadAdminDashboard();}});
 

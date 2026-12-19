@@ -1936,7 +1936,7 @@ function applyOnlineSnapshot(snap){
  if(!snap || !Array.isArray(snap.board)) return;
  onlineApplyingRemote=true;
  board=snap.board;turn=snap.turn||'blue';gameOver=!!snap.gameOver;
- logs=Array.isArray(snap.logs)?snap.logs:[];
+ logs=Array.isArray(snap.logs)?snap.logs:[];if(Array.isArray(snap.replayTimeline))replayTimeline=snap.replayTimeline;
  mutualNonFlipActive=!!snap.mutualNonFlipActive;
  mutualNonFlipTurns=Number(snap.mutualNonFlipTurns)||0;
  turnStartedAt=Number(snap.turnStartedAt)||Date.now();

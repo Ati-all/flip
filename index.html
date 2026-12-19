@@ -1560,7 +1560,7 @@ function clickCell(r,c){
       // 실제 적 수호자 칸으로 직접 공격 이동한 경우에만 수호자 방어 발동
       if(captured && target.special && target.special.id === 'guardian' && target.special.shield > 0){
         const targetDesc = describePiece(target);
-        msg.textContent = `${toCoord}의 수호자가 공격을 방어했습니다! (방어막 소모)`;
+        msg.textContent = `${mover.team==='red'?'빨강':'파랑'} 진영의 말이 ${toCoord}의 수호자를 공격했습니다! 수호자가 방어막으로 막아냈습니다. (방어막 소모)`;
         animateGuardianBounce(fromR, fromC, r, c, () => {
           target.special.shield = 0;
           logs.push(`${fromCoord}에 있던 ${moverDesc}이 ${toCoord}에 있던 ${targetDesc}를 공격했으나 방어막에 막혀 ${fromCoord}로 되돌아갔습니다.`);
@@ -1849,9 +1849,9 @@ let tutorialStep=0,tutorialPiece={r:6,c:3,front:true},tutorialSelected=false,tut
 const tutorialSteps=[
  {title:'1단계 · 말 선택하기',text:'파란색 앞면 말을 눌러 선택해 주세요.',hint:'파란 말을 눌러 주세요.'},
  {title:'2단계 · 앞면 말 이동하기',text:'앞면 말은 상·하·좌·우 직선 방향으로 최대 2칸 이동할 수 있습니다.',hint:'초록색 칸을 눌러 한 칸 이동해 주세요.'},
- {title:'3단계 · 플립하기',text:'플립은 말의 앞면과 뒷면을 바꾸는 행동입니다.',hint:'말을 선택하고 플립 버튼을 눌러 봐!'},
+ {title:'3단계 · 플립하기',text:'플립은 말의 앞면과 뒷면을 바꾸는 행동입니다.',hint:'말을 선택하신 뒤 플립 버튼을 눌러 주세요.'},
  {title:'4단계 · 뒷면 말 이동하기',text:'뒷면 말은 대각선 방향으로 최대 2칸 이동할 수 있습니다.',hint:'대각선 초록색 칸으로 이동해 주세요.'},
- {title:'5단계 · 상대 말 포획하기',text:'상대 말이 이동 범위 안에 있으면 그 칸으로 이동해 포획할 수 있어.',hint:'빨간 말이 있는 칸을 눌러 포획해 주세요.'},
+ {title:'5단계 · 상대 말 포획하기',text:'상대 말이 이동 범위 안에 있으면 해당 칸으로 이동하여 포획할 수 있습니다.',hint:'빨간 말이 있는 칸을 눌러 포획해 주세요.'},
  {title:'6단계 · 수호자',special:'guardian'},
  {title:'7단계 · 올라운더',special:'allrounder'},
  {title:'8단계 · 지휘관',special:'commander'},
@@ -1884,11 +1884,11 @@ function tutorialUpdate(){
  const panel=document.getElementById('tutorialSpecialPanel');panel.style.display=special?'block':'none';
  if(special){
   const data={
-   guardian:{name:'수호자',desc:'상대가 수호자를 직접 포획하려고 하면 첫 포획 1회를 막아. 방어막은 자동으로 발동하고 한 번 막으면 소모됩니다.',how:'사용 방법: 별도의 버튼을 누를 필요가 없습니다. 수호자를 보드에 배치해 두면 적의 첫 포획 시 자동 방어합니다. 방어가 발동하면 공격한 말은 원래 칸으로 돌아가.',demo:'상대 말이 수호자를 공격했습니다. 방어막이 자동 발동해 포획을 막고 소모되었습니다.'},
+   guardian:{name:'수호자',desc:'상대가 수호자를 직접 포획하려고 하면 첫 포획 1회를 막습니다. 방어막은 자동으로 발동하며 한 번 막으면 소모됩니다.',how:'사용 방법: 별도의 버튼을 누르실 필요가 없습니다. 수호자를 보드에 배치하면 상대의 첫 포획 시도가 자동으로 방어됩니다. 방어가 발동하면 공격한 말은 원래 칸으로 되돌아갑니다.',demo:'빨강 진영의 말이 수호자를 공격합니다. 수호자의 방어막이 발동하여 포획을 막고 소모됩니다.'},
    allrounder:{name:'올라운더',desc:'앞면과 뒷면의 이동 방식은 기본 규칙과 같지만 이동 거리가 최대 3칸입니다.',how:'사용 방법: 올라운더를 선택합니다. 앞면이면 상·하·좌·우 직선으로 최대 3칸, 뒷면이면 대각선으로 최대 3칸 이동합니다. 중간에 다른 말이 있으면 통과할 수 없습니다.',demo:'올라운더를 선택하면 앞면은 직선 3칸, 뒷면은 대각선 3칸까지 이동 가능합니다.'},
-   commander:{name:'지휘관',desc:'지휘관 자신을 기준으로 상·하·좌·우와 대각선으로 인접한 8칸에 있는 아군 말의 이동 거리를 1칸 늘려 줍니다.',how:'사용 방법: 지휘관을 아군 말 가까이에 배치합니다. 인접한 아군은 기본 2칸 대신 최대 3칸 이동할 수 있어. 지휘관 자신에게는 효과가 적용되지 않아.',demo:'지휘관 주변 8칸에 있는 아군 말의 이동 가능 거리가 +1칸 늘어났어.'},
-   teleporter:{name:'차원술사',desc:'게임당 한 번, 이동 거리와 방향 제한을 무시하고 보드 위 빈 칸으로 순간이동할 수 있습니다.',how:'사용 방법: 차원술사를 선택한 뒤 [차원술사 순간이동 (1회)] 버튼을 눌러. 보드에서 원하는 빈 칸을 선택하면 즉시 이동합니다. 이미 사용한 뒤에는 다시 사용할 수 없습니다. 상대 말이 있는 칸으로는 이동할 수 없습니다.',demo:'순간이동 모드를 켜고 빈 칸을 선택하면 차원술사가 그곳으로 이동합니다. 사용 횟수는 팀당 게임당 1회야.'},
-   prophet:{name:'예언자',desc:'게임당 한 번, 한 번의 행동으로 이동과 플립을 동시에 수행합니다. 이동한 뒤 말의 앞·뒷면이 바뀌어.',how:'사용 방법: 예언자를 선택한 뒤 [예언자 이동+플립 (1회)] 버튼을 눌러. 이동 가능한 칸을 선택하면 그 칸으로 이동하면서 자동으로 반대 면이 됩니다. 포획 이동에도 적용됩니다. 팀당 게임당 1회야.',demo:'예언자 이동+플립을 선택하고 이동 칸을 누르면 이동과 면 전환이 한 번에 처리됩니다.'},
+   commander:{name:'지휘관',desc:'지휘관을 중심으로 상·하·좌·우 및 대각선으로 인접한 8칸에 있는 아군 말의 이동 거리를 1칸 늘려 줍니다.',how:'사용 방법: 지휘관을 아군 말과 인접한 칸에 배치해 주세요. 효과를 받는 아군 말은 기본 2칸 대신 최대 3칸까지 이동할 수 있습니다. 지휘관 자신에게는 이 효과가 적용되지 않습니다.',demo:'지휘관과 인접한 아군 말의 이동 가능 거리가 1칸 늘어났습니다.'},
+   teleporter:{name:'차원술사',desc:'게임당 한 번, 이동 거리와 방향 제한을 무시하고 보드 위의 빈 칸으로 순간이동할 수 있습니다.',how:'사용 방법: 차원술사를 선택한 뒤 [차원술사 순간이동 (1회)] 버튼을 눌러 주세요. 보드에서 원하는 빈 칸을 선택하면 즉시 이동합니다. 이미 사용한 뒤에는 다시 사용할 수 없으며 상대 말이 있는 칸으로는 이동할 수 없습니다.',demo:'순간이동 모드를 활성화한 뒤 빈 칸을 선택하면 차원술사가 해당 위치로 이동합니다. 사용 횟수는 진영별 게임당 1회입니다.'},
+   prophet:{name:'예언자',desc:'게임당 한 번, 한 번의 행동으로 이동과 플립을 동시에 수행합니다. 이동한 뒤 말의 앞·뒷면이 바뀝니다.',how:'사용 방법: 예언자를 선택한 뒤 [예언자 이동+플립 (1회)] 버튼을 눌러 주세요. 이동 가능한 칸을 선택하면 해당 칸으로 이동하면서 자동으로 반대 면으로 전환됩니다. 포획 이동에도 적용되며 진영별 게임당 1회 사용할 수 있습니다.',demo:'예언자 이동+플립을 선택한 뒤 이동할 칸을 누르면 이동과 면 전환이 한 번에 처리됩니다.'},
    berserker:{name:'광전사',desc:'광전사가 상대 말을 포획하면 자동으로 현재 면의 반대 면으로 전환됩니다.',how:'사용 방법: 별도 버튼은 없습니다. 광전사로 상대 말을 포획하면 자동 발동합니다. 앞면으로 포획했다면 뒷면으로, 뒷면으로 포획했다면 앞면으로 바뀝니다.',demo:'광전사가 적을 포획했습니다. 포획 직후 반대 면으로 자동 전환돼 다음 차례의 이동 방식도 바뀝니다.'}
   }[step.special];
   document.getElementById('tutorialSpecialName').textContent=data.name;
@@ -1935,50 +1935,45 @@ function startSpecialPractice(kind){
 }
 function drawSpecialPractice(){
  const st=practiceState,grid=document.getElementById('tutorialPracticeBoard');if(!st)return;grid.innerHTML='';
- const abilityMap={guardian:'guardian',allrounder:'allrounder',commander:'commander',teleporter:'teleporter',prophet:'prophet',berserker:'berserker'};
+ const same=(p,r,c)=>p&&p[0]===r&&p[1]===c;
+ const legalTargets={guardian:[[2,3]],allrounder:[[2,1],[2,2],[2,3]],commander:st.allySelected?[[2,2],[2,1],[2,0]]:[],teleporter:[[0,4]],prophet:[[0,4]],berserker:[[2,3]]}[st.kind]||[];
  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
-  const cell=document.createElement('button');cell.type='button';cell.style.cssText='border:1px solid #aeb8c5;display:grid;place-items:center;padding:2px;aspect-ratio:1;position:relative;background:'+((r+c)%2?'#dfe4ea':'#f5f7fa')+';cursor:pointer;';
-  const same=(p)=>p&&p[0]===r&&p[1]===c;
-  if(same(st.blue)||same(st.ally)||same(st.red)){
-   const isRed=same(st.red),isAlly=same(st.ally),isBlue=same(st.blue);
-   const piece=document.createElement('div');
-   piece.className='piece '+(isRed?'red': 'blue')+' '+(isBlue&&!st.front?'back':'front')+(isBlue?' special':'');
-   piece.style.width='76%';piece.style.height='76%';
-   if(isBlue){
-    const ability=ABILITIES.find(a=>a.id===abilityMap[st.kind]);
-    if(ability&&ability.svg)piece.innerHTML=ability.svg;
-   }
+  const cell=document.createElement('button');cell.type='button';cell.style.cssText='border:1px solid #aeb8c5;display:grid;place-items:center;padding:2px;aspect-ratio:1;position:relative;background:'+((r+c)%2?'#dfe4ea':'#f5f7fa')+';cursor:pointer;min-width:0;';
+  if(legalTargets.some(([lr,lc])=>lr===r&&lc===c)){cell.style.background='#bbf7d0';cell.style.boxShadow='inset 0 0 0 2px #16a34a';}
+  const isBlue=same(st.blue,r,c),isAlly=same(st.ally,r,c),isRed=same(st.red,r,c);
+  if(isBlue||isAlly||isRed){
+   const piece=document.createElement('div');piece.className='piece '+(isRed?'red':'blue')+' '+((isBlue&&!st.front)?'back':'front')+((isBlue||isAlly)?' special':'');piece.style.width='76%';piece.style.height='76%';
+   if(isBlue){const ab=ABILITIES.find(x=>x.id===st.kind);if(ab?.svg)piece.innerHTML=ab.svg;}
+   if(isAlly){piece.style.boxShadow='0 0 0 3px #38bdf8';piece.title='지휘관의 이동 거리 증가 효과를 받는 아군 말';}
    cell.appendChild(piece);
   }
   cell.addEventListener('click',()=>specialPracticeCell(r,c));grid.appendChild(cell);
  }
 }
+function finishSpecialPractice(){document.getElementById('tutorialSpecialResult').textContent='실습을 완료하셨습니다. 다음 단계로 진행해 주세요.';tutorialDone=true;document.getElementById('tutorialNext').disabled=false;}
 function specialPracticeCell(r,c){
- const st=practiceState;if(!st||st.done)return;
- const same=(p)=>p&&p[0]===r&&p[1]===c;
- const status=document.getElementById('tutorialPracticeStatus');
+ const st=practiceState;if(!st||st.done||st.animating)return;const same=p=>p&&p[0]===r&&p[1]===c;const status=document.getElementById('tutorialPracticeStatus');
  if(st.kind==='guardian'){
-  if(same(st.red)){status.textContent='상대의 포획 시도가 수호자의 방어막에 막혔습니다. 방어막이 소모되었습니다.';st.done=true;}
-  else status.textContent='빨간 상대 말을 눌러 수호자 포획을 시도해 주세요.';
+  if(same(st.red)){
+   st.animating=true;const cells=[...document.getElementById('tutorialPracticeBoard').children],attacker=cells[r*5+c]?.querySelector('.piece'),guardian=cells[st.blue[0]*5+st.blue[1]]?.querySelector('.piece');
+   status.textContent='빨강 진영의 말이 수호자를 공격하고 있습니다!';if(guardian)guardian.classList.add('shield-hit');
+   if(attacker?.animate){const from=attacker.parentElement.getBoundingClientRect(),to=cells[st.blue[0]*5+st.blue[1]].getBoundingClientRect(),dx=to.left-from.left,dy=to.top-from.top;const anim=attacker.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.12)`,offset:.48},{transform:`translate(${dx*.58}px,${dy*.58}px) scale(.92)`,offset:.65},{transform:'translate(0,0) scale(1)'}],{duration:850,easing:'cubic-bezier(.2,.8,.2,1)'});anim.onfinish=()=>{if(guardian)guardian.classList.remove('shield-hit');st.animating=false;st.done=true;status.textContent='방어 성공! 빨강 말이 수호자에게 부딪힌 뒤 원래 칸으로 튕겨 돌아왔습니다. 방어막은 소모되었습니다.';finishSpecialPractice();};}
+   else{st.animating=false;st.done=true;finishSpecialPractice();}
+  }else status.textContent='초록색으로 표시된 빨강 말을 눌러 수호자 공격을 시도해 주세요.';
  }else if(st.kind==='allrounder'){
-  if(r===2&&c===3){st.blue=[r,c];status.textContent='성공! 올라운더가 앞면 상태로 직선 3칸 이동했습니다.';st.done=true;}
-  else status.textContent='파란 말을 시작점으로, 같은 행에서 오른쪽 세 번째 칸을 눌러 주세요.';
+  if(r===2&&c===3){st.blue=[r,c];status.textContent='성공하셨습니다! 올라운더가 앞면 상태로 직선 3칸 이동했습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 세 번째 칸을 눌러 주세요.';
  }else if(st.kind==='commander'){
-  if(same(st.ally)){status.textContent='아군 말을 선택했습니다. 왼쪽으로 3칸 이동해 보세요.';st.allySelected=true;}
-  else if(st.allySelected&&r===2&&c===0){st.ally=[r,c];status.textContent='성공! 지휘관 옆 아군이 +1 이동 보너스로 3칸 이동했습니다.';st.done=true;}
-  else status.textContent='먼저 지휘관 옆의 하늘색 아군 말을 눌러 주세요.';
+  if(same(st.ally)){st.allySelected=true;status.textContent='아군 말을 선택하셨습니다. 초록색으로 표시된 왼쪽 세 번째 칸으로 이동해 주세요.';}
+  else if(st.allySelected&&r===2&&c===0){st.ally=[r,c];status.textContent='성공하셨습니다! 지휘관과 인접한 아군 말이 이동 거리 +1 효과로 3칸 이동했습니다.';st.done=true;}
+  else status.textContent='먼저 지휘관 옆에 있는 하늘색 테두리의 아군 말을 선택해 주세요.';
  }else if(st.kind==='teleporter'){
-  if(r===0&&c===4){st.blue=[r,c];status.textContent='순간이동 성공! 이동 거리와 방향 제한을 무시하고 빈 칸으로 이동했습니다.';st.done=true;}
-  else status.textContent='오른쪽 위 모서리의 빈 칸을 눌러 순간이동해 주세요.';
+  if(r===0&&c===4){st.blue=[r,c];status.textContent='순간이동에 성공하셨습니다! 이동 거리와 방향 제한을 무시하고 빈 칸으로 이동했습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 위 빈 칸을 눌러 순간이동해 주세요.';
  }else if(st.kind==='prophet'){
-  if(r===0&&c===4){st.blue=[r,c];st.front=!st.front;status.textContent='성공! 예언자가 이동과 동시에 '+(st.front?'앞면':'뒷면')+'으로 전환되었습니다.';st.done=true;}
-  else status.textContent='오른쪽 위 모서리의 빈 칸을 눌러 이동+플립을 실행해 주세요.';
+  if(r===0&&c===4){st.blue=[r,c];st.front=!st.front;status.textContent='성공하셨습니다! 예언자가 이동과 동시에 '+(st.front?'앞면':'뒷면')+'으로 전환되었습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 위 빈 칸을 눌러 이동과 플립을 실행해 주세요.';
  }else if(st.kind==='berserker'){
-  if(same(st.red)){st.red=null;st.front=!st.front;status.textContent='포획 성공! 광전사가 자동으로 반대 면으로 전환되었습니다.';st.done=true;}
-  else status.textContent='바로 오른쪽의 빨간 상대 말을 눌러 포획해 주세요.';
+  if(same(st.red)){st.red=null;st.front=!st.front;status.textContent='포획에 성공하셨습니다! 광전사가 자동으로 반대 면으로 전환되었습니다.';st.done=true;}else status.textContent='초록색으로 표시된 바로 오른쪽의 빨간 말을 눌러 포획해 주세요.';
  }
- drawSpecialPractice();
- if(st.done){document.getElementById('tutorialSpecialResult').textContent='실습을 완료하셨습니다. 다음 단계로 진행해 주세요.';tutorialDone=true;document.getElementById('tutorialNext').disabled=false;}
+ drawSpecialPractice();if(st.done)finishSpecialPractice();
 }
 document.getElementById('tutorialSpecialTry').addEventListener('click',()=>{const step=tutorialSteps[tutorialStep];if(step?.special)startSpecialPractice(step.special);});
 function resetTutorial(){tutorialStep=0;tutorialPiece={r:6,c:3,front:true};tutorialSelected=false;tutorialDone=false;tutorialUpdate();}

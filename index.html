@@ -290,6 +290,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
  <section class="admin-section"><h3 data-i18n="accountsTitle">가입 계정 검토</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="username">닉네임</th><th>Email</th><th data-i18n="joined">가입일</th><th data-i18n="lastLogin">최근 접속</th><th data-i18n="games">전적</th><th>접속 상태</th><th>관리</th></tr></thead><tbody id="adminAccounts"></tbody></table></div></section>
  <section class="admin-section"><h3>계정 제재 및 개인 알림</h3><p class="admin-hint">계정 목록에서 관리 대상을 선택하세요. 접속 상태는 최근 45초 이내 신호를 기준으로 표시합니다.</p><div id="adminSelectedAccount">선택된 계정 없음</div><div class="announcement-form" style="margin-top:10px"><h4>선택 계정 비밀번호 초기화</h4><input id="adminNewPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="새 비밀번호 (8~72자)"><input id="adminNewPasswordConfirm" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="새 비밀번호 다시 입력"><button id="adminResetPassword" type="button">비밀번호 초기화</button><p class="admin-hint">이메일 발송 없이 새 비밀번호를 직접 설정합니다. 기존 전적과 랭킹은 유지됩니다.</p></div><div class="announcement-form" style="margin-top:10px"><select id="adminPenaltyKind"><option value="ban">기간제 밴</option><option value="timeout">타임아웃</option><option value="unban">제재 해제</option></select><input id="adminPenaltyMinutes" type="number" min="1" max="5256000" value="30" placeholder="분 (최대 5256000)"><input id="adminPenaltyReason" maxlength="300" placeholder="제재 사유"><button id="adminApplyPenalty" type="button">제재 적용</button><input id="adminNoticeTitle" maxlength="120" placeholder="개인 알림 제목"><textarea id="adminNoticeBody" rows="2" maxlength="3000" placeholder="선택한 계정에만 표시할 알림"></textarea><button id="adminSendNotice" type="button">개인 알림 보내기</button></div></section>
  <section class="admin-section"><h3 data-i18n="logsTitle">활동 로그</h3><p class="admin-hint" data-i18n="logsHint">최근 계정 생성, 로그인, 경기 기록, 문의 및 공지 활동을 표시합니다.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th data-i18n="time">시간</th><th>Email</th><th data-i18n="activity">활동</th><th data-i18n="details">상세</th></tr></thead><tbody id="adminLogs"></tbody></table></div></section>
+ <section class="admin-section"><h3>경기 다시 보기</h3><p class="admin-hint">로그인 사용자와 게스트가 진행한 경기 기록입니다.</p><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>시간</th><th>플레이어</th><th>모드</th><th>결과</th><th>수</th><th></th></tr></thead><tbody id="adminReplays"></tbody></table></div><div id="adminReplayViewer" style="display:none;margin-top:12px"></div></section>
  <section class="admin-section"><h3 data-i18n="announcementTitle">서버 공지 작성</h3><div class="announcement-form"><input id="announcementTitle" maxlength="120" placeholder="공지 제목"><select id="announcementLevel"><option value="info">일반</option><option value="important">중요</option><option value="maintenance">점검</option></select><textarea id="announcementBody" maxlength="3000" rows="3" placeholder="공지 내용을 입력하세요."></textarea><button id="publishAnnouncementBtn" type="button" data-i18n="publish">공지 게시</button></div><div id="adminAnnouncements"></div></section>
  <section class="admin-section"><h3 data-i18n="supportInbox">문의 / 건의사항 접수함</h3><div id="adminSupport"></div></section>
  <p id="adminStatus" aria-live="polite"></p>
@@ -474,7 +475,7 @@ let resultRecorded = false;
 let currentIsAdmin = false;
 let adminSelectedUser = null;
 let flipPresenceTimer = null;
-let latestAdminAnnouncements = [];
+let latestAdminAnnouncements = [];let guestSessionId=localStorage.getItem('flip_guest_session_id')||crypto.randomUUID();localStorage.setItem('flip_guest_session_id',guestSessionId);let guestLabel='게스트-'+guestSessionId.slice(0,5).toUpperCase();let replayTimeline=[],replaySaved=false;
 
 /* FLIP 다국어: 한국어/영어/일본어 */
 const FLIP_LANG = {
@@ -535,6 +536,9 @@ async function logFlipEvent(event,details={}){
  if(!currentUser)return;
  try{await supabaseClient.rpc('record_flip_activity',{p_event:event,p_details:details});}catch(_){}
 }
+async function logGuestEvent(event,details={}){if(currentUser)return;try{await supabaseClient.rpc('record_flip_guest_activity',{p_guest_session_id:guestSessionId,p_guest_label:guestLabel,p_event:event,p_details:details});}catch(_){}}
+function captureReplayStep(label=''){if(Array.isArray(board)&&replayTimeline.length<220)replayTimeline.push({team:turn,board:JSON.parse(JSON.stringify(board)),label:label||logs[logs.length-1]||'수 진행',at:new Date().toISOString()});}
+async function saveMatchReplay(result){if(replaySaved||!replayTimeline.length)return;replaySaved=true;const {error}=await supabaseClient.rpc('record_flip_match_replay',{p_guest_session_id:guestSessionId,p_player_label:currentProfile?.username||guestLabel,p_mode:gameMode,p_result:result,p_timeline:replayTimeline});if(error)replaySaved=false;else if(!currentUser)logGuestEvent('match_finished',{mode:gameMode,result,steps:replayTimeline.length});}
 async function refreshAdminAccess(){
  currentIsAdmin=false;
  if(currentUser){
@@ -554,6 +558,7 @@ async function loadPublicAnnouncements(){
  if(!data?.length){feed.innerHTML='<div class="public-announcement">'+(FLIP_LANG[languageSelectEl.value].announcementEmpty||'')+'</div>';return;}
  feed.innerHTML=data.map(a=>'<div class="public-announcement '+escapeHtml(a.level)+'"><strong>'+escapeHtml(a.title)+'</strong><span>'+escapeHtml(a.body).replace(/\n/g,'<br>')+'</span></div>').join('');
 }
+window.openAdminReplay=async function(id){if(!currentIsAdmin)return;const box=document.getElementById('adminReplayViewer');box.style.display='block';box.textContent='불러오는 중...';const {data,error}=await supabaseClient.rpc('admin_get_flip_replay',{p_replay_id:id});if(error||!data){box.textContent='경기 기록을 불러오지 못했습니다.';return;}let i=0;const draw=()=>{const st=data.timeline[i],b=st.board;let h='<div style="display:grid;grid-template-columns:repeat(8,34px);gap:2px;width:max-content;margin:12px auto">';for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=b[y]?.[x];h+='<div style="width:34px;height:34px;background:#dbeafe;border:1px solid #94a3b8;display:grid;place-items:center">'+(p?'<div style="width:24px;height:24px;border-radius:50%;background:'+(p.team==='blue'?(p.front?'#2563eb':'white'):(p.front?'#dc2626':'#171717'))+';border:1px solid #475569"></div>':'')+'</div>';}h+='</div><p style="text-align:center">'+(i+1)+' / '+data.timeline.length+' · '+escapeHtml(st.label||'수 진행')+'</p><div style="text-align:center"><button id="replayPrev">이전 수</button> <button id="replayNext">다음 수</button> <button id="replayClose">닫기</button></div>';box.innerHTML=h;document.getElementById('replayPrev').onclick=()=>{i=Math.max(0,i-1);draw();};document.getElementById('replayNext').onclick=()=>{i=Math.min(data.timeline.length-1,i+1);draw();};document.getElementById('replayClose').onclick=()=>box.style.display='none';};draw();};
 function dateLabel(value){return value?new Date(value).toLocaleString(languageSelectEl.value==='ja'?'ja-JP':languageSelectEl.value==='en'?'en-US':'ko-KR'):'—';}
 async function loadAdminDashboard(){
  if(!currentUser || !currentIsAdmin){document.getElementById('adminStatus').textContent='관리자 권한이 필요합니다.';return;}
@@ -562,6 +567,7 @@ async function loadAdminDashboard(){
  if(error){status.textContent='관리자 정보를 불러오지 못했습니다: '+error.message;return;}
  const accounts=data.accounts||[], logs=data.logs||[], support=data.support||[], announcements=data.announcements||[];
  latestAdminAnnouncements=announcements;
+  const guestResult=await supabaseClient.rpc('admin_get_flip_guest_data');const guestData=guestResult.data||{guest_logs:[],replays:[]};
  document.getElementById('adminStats').innerHTML=[
   ['가입 계정',accounts.length],['최근 활동 로그',logs.length],['미처리 문의',support.filter(x=>x.status!=='closed').length]
  ].map(x=>'<div class="admin-stat"><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
@@ -731,7 +737,7 @@ supabaseClient.auth.onAuthStateChange(async (_event,session)=>{
   const {data:{session}}=await supabaseClient.auth.getSession();
   currentUser=session?.user || null;
   try{await loadProfile();await refreshAdminAccess();}catch(error){setAuthStatus('프로필 조회 오류: '+friendlyAuthError(error),true);}
-  renderAuth();refreshLeaderboard();loadPublicAnnouncements();if(currentUser){enforceFlipAccountAccess().then(ok=>{if(ok)startFlipPresence();});}
+  renderAuth();refreshLeaderboard();loadPublicAnnouncements();if(currentUser){enforceFlipAccountAccess().then(ok=>{if(ok)startFlipPresence();});}else{logGuestEvent('visit',{page:'home'});}
 })();
 
 const boardEl=document.getElementById('board'), turnEl=document.getElementById('turn'), countsEl=document.getElementById('counts'), msg=document.getElementById('message'), flipBtn=document.getElementById('flip'), logEl=document.getElementById('log');
@@ -823,7 +829,7 @@ let prophetUsed = {blue:false, red:false};
 
 // 초기 화면 및 '새 게임'에서는 편성 모달 없이 즉시 플레이 가능한 상태로 초기화
 function init(){
-  resultRecorded=false;
+  resultRecorded=false;replayTimeline=[];replaySaved=false;
   turnStartedAt=Date.now();
   board=Array.from({length:8},()=>Array(8).fill(null));
   for(let c=0;c<8;c++){
@@ -833,7 +839,7 @@ function init(){
     board[7][c]={team:'blue',front:false,special:null};
   }
   turn='blue';selected=null;legal=[];gameOver=false;
-  logs=['게임 시작! 파랑부터 시작합니다. (특수말 편성은 우측 대전 모드 선택 시 진행 가능)'];
+  logs=['게임 시작! 파랑부터 시작합니다. (특수말 편성은 우측 대전 모드 선택 시 진행 가능)'];captureReplayStep('경기 시작');
   mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;animating=false;
   teleportUsed = {blue:false, red:false};
   prophetUsed = {blue:false, red:false};
@@ -1629,7 +1635,7 @@ function declareDraw(){
   gameOver=true;
   msg.textContent='무승부! 양 팀이 모두 NON FLIP 상태가 된 뒤 10수 동안 승패가 결정되지 않았습니다.';
   logs.push('무승부! NON FLIP 10수 경과');
-  saveGameResult('draw');
+  saveGameResult('draw');saveMatchReplay('draw');
   if(gameMode==='online') completeOnlineMatch(null,'무승부');
   render();
 }
@@ -1703,12 +1709,13 @@ function checkFlipMateNotice(){
 }
 
 function finishMove(){
+  captureReplayStep();
   let other=turn==='blue'?'red':'blue';
   if(count(other)===0){
     gameOver=true;
     msg.textContent=`${turn==='blue'?'파랑':'빨강'} 승리! 상대의 말이 모두 사라졌습니다.`;
     logs.push(`${turn==='blue'?'파랑':'빨강'} 승리!`);
-    saveGameResult(turn==='blue'?'win':'loss');
+    saveGameResult(turn==='blue'?'win':'loss');saveMatchReplay(turn==='blue'?'blue_win':'red_win');
     if(gameMode==='online') completeOnlineMatch(turn,'상대 말이 모두 사라졌습니다.');
     render();
     return;
@@ -1880,7 +1887,7 @@ document.getElementById('surrender').addEventListener('click',()=>{
  render();
 });
 function onlineSnapshot(){
- return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns,turnStartedAt,setupReady:{...onlineSetupReady}};
+ return {board,turn,gameOver,logs:logs.slice(-30),mutualNonFlipActive,mutualNonFlipTurns,turnStartedAt,setupReady:{...onlineSetupReady},replayTimeline};
 }
 function startOnlineHeartbeat(){
  if(onlineHeartbeatTimer) clearInterval(onlineHeartbeatTimer);

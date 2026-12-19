@@ -307,6 +307,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
    <button class="home-choice" data-home-mode="hard" data-i18n="hard">AI 대전 · 어려움</button>
    <button class="home-choice online" id="openOnline" data-i18n="online">온라인 대전</button>
   </div>
+  <div style="margin-top:12px"><button type="button" class="home-choice" id="openTutorial" style="background:#0f766e">튜토리얼 시작하기</button></div>
  </section>
 <section id="rulesPage" class="home-panel" style="display:block;max-width:900px;margin:18px auto">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 data-i18n="rulesPageTitle" style="margin:0">FLIP 게임 룰</h2><button type="button" id="toggleRules" aria-expanded="true" data-i18n="rulesCollapse">접기</button></div>
@@ -458,6 +459,19 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
    <button class="btn-confirm" id="setupConfirm" disabled>편성 완료</button>
    <button type="button" id="setupReturnHome" class="btn-reset-setup">메인 화면으로</button>
   </div>
+ </div>
+</div>
+<!-- FLIP interactive tutorial -->
+<div id="tutorialModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);padding:16px;overflow:auto;align-items:center;justify-content:center">
+ <div style="background:#fff;color:#172033;border-radius:18px;width:min(760px,100%);margin:auto;padding:20px;box-shadow:0 20px 60px #0005">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">FLIP 아카데미</h2><button type="button" id="closeTutorial">닫기</button></div>
+  <div style="height:7px;background:#e2e8f0;border-radius:8px;margin:16px 0;overflow:hidden"><div id="tutorialProgress" style="height:100%;width:20%;background:#0f766e;transition:width .2s"></div></div>
+  <div id="tutorialStepTitle" style="font-weight:900;font-size:19px;margin-bottom:6px">1단계 · 말 선택하기</div>
+  <p id="tutorialText" style="line-height:1.6;color:#475569">파란색 앞면 말을 눌러 선택해 봐.</p>
+  <div id="tutorialBoard" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1;margin:16px auto;border:3px solid #334155;border-radius:8px;overflow:hidden"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0"><button type="button" id="tutorialFlip" disabled>선택한 말 플립하기</button><button type="button" id="tutorialReset">처음부터</button></div>
+  <p id="tutorialHint" aria-live="polite" style="text-align:center;min-height:24px;color:#0f766e;font-weight:700">파란 말을 눌러 봐!</p>
+  <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px"><span id="tutorialCounter" style="color:#64748b;font-size:13px">1 / 5</span><button type="button" id="tutorialNext" disabled>다음 단계</button></div>
  </div>
 </div>
 
@@ -1817,6 +1831,51 @@ function showPage(page){
  if(page==='ranking'){document.querySelector('.account-panel').style.display='none';document.querySelector('.rank-panel').style.display='block';refreshLeaderboard();}
 }
 document.querySelectorAll('.menu-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+
+const tutorialModal=document.getElementById('tutorialModal');
+let tutorialStep=0,tutorialPiece={r:6,c:3,front:true},tutorialSelected=false,tutorialDone=false;
+const tutorialSteps=[
+ {title:'1단계 · 말 선택하기',text:'파란색 앞면 말을 눌러 선택해 봐. 말을 선택하면 이동할 수 있는 칸을 확인할 수 있어.',hint:'파란 말을 눌러 봐!'},
+ {title:'2단계 · 앞면 말 이동하기',text:'앞면 말은 상·하·좌·우 직선 방향으로 최대 2칸 이동할 수 있어. 초록색으로 표시된 칸을 눌러 이동해 봐.',hint:'초록색 칸을 눌러 한 칸 이동해 봐!'},
+ {title:'3단계 · 플립하기',text:'플립은 말의 앞면과 뒷면을 바꾸는 행동이야. 말을 선택한 뒤 아래 플립 버튼을 눌러 봐.',hint:'말을 선택하고 플립 버튼을 눌러 봐!'},
+ {title:'4단계 · 뒷면 말 이동하기',text:'뒷면 말은 대각선 방향으로 최대 2칸 이동할 수 있어. 파란 말을 선택한 뒤 왼쪽 위 대각선 칸으로 이동해 봐.',hint:'파란 말을 선택하고 초록색 대각선 칸을 눌러 봐!'},
+ {title:'5단계 · 상대 말 포획하기',text:'상대 말이 이동 범위 안에 있으면 그 칸으로 이동해 포획할 수 있어. 빨간 말을 눌러 포획해 봐!',hint:'파란 말을 선택한 뒤 빨간 말이 있는 칸을 눌러 봐!'}
+];
+function drawTutorial(){
+ const grid=document.getElementById('tutorialBoard');grid.innerHTML='';
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const b=document.createElement('button');b.type='button';b.style.cssText='aspect-ratio:1;border:0;display:flex;align-items:center;justify-content:center;padding:2px;background:'+((r+c)%2?'#cbd5e1':'#f1f5f9')+';cursor:pointer;';
+  const isBlue=r===tutorialPiece.r&&c===tutorialPiece.c,isRed=r===2&&c===0;
+  const target=(tutorialStep===1&&r===5&&c===3)||(tutorialStep===3&&r===4&&c===2)||(tutorialStep===4&&r===2&&c===0);
+  if(target)b.style.background='#86efac';
+  if(isBlue||isRed){const p=document.createElement('span');p.style.cssText='width:76%;height:76%;border-radius:50%;display:block;border:3px solid '+(isBlue?'#1d4ed8':'#991b1b')+';background:'+(isBlue?(tutorialPiece.front?'#2563eb':'#fff'):(tutorialStep===4?'#dc2626':'#dc2626'))+';box-shadow:'+(tutorialSelected&&isBlue?'0 0 0 4px #facc15':'0 2px 4px #0003')+';';b.appendChild(p);}
+  b.addEventListener('click',()=>tutorialCell(r,c));grid.appendChild(b);
+ }
+ document.getElementById('tutorialFlip').disabled=!(tutorialStep===2&&tutorialSelected);
+}
+function tutorialUpdate(){
+ const step=tutorialSteps[tutorialStep];document.getElementById('tutorialStepTitle').textContent=step.title;document.getElementById('tutorialText').textContent=step.text;document.getElementById('tutorialHint').textContent=step.hint;document.getElementById('tutorialCounter').textContent=(tutorialStep+1)+' / 5';document.getElementById('tutorialProgress').style.width=((tutorialStep+1)*20)+'%';document.getElementById('tutorialNext').disabled=!tutorialDone;document.getElementById('tutorialNext').textContent=tutorialStep===4?'튜토리얼 완료':'다음 단계';drawTutorial();
+}
+function tutorialCell(r,c){
+ const hint=document.getElementById('tutorialHint');
+ if(tutorialStep===0&&r===6&&c===3){tutorialSelected=true;tutorialDone=true;hint.textContent='잘했어! 이제 앞면 말의 이동을 배워 보자.';}
+ else if(tutorialStep===1&&r===6&&c===3){tutorialSelected=true;hint.textContent='좋아. 이제 초록색 칸으로 이동해 봐.';}
+ else if(tutorialStep===1&&tutorialSelected&&r===5&&c===3){tutorialPiece={r:5,c:3,front:true};tutorialSelected=false;tutorialDone=true;hint.textContent='이동 성공! 앞면 말은 직선으로 움직여.';}
+ else if(tutorialStep===2&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='이제 아래 플립 버튼을 눌러 봐.';}
+ else if(tutorialStep===3&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='대각선 초록색 칸으로 이동해 봐.';}
+ else if(tutorialStep===3&&tutorialSelected&&r===4&&c===2){tutorialPiece={r:4,c:2,front:false};tutorialSelected=false;tutorialDone=true;hint.textContent='정답! 뒷면 말은 대각선으로 움직여.';}
+ else if(tutorialStep===4&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='빨간 말이 있는 칸을 눌러 포획해 봐.';}
+ else if(tutorialStep===4&&tutorialSelected&&r===2&&c===0){tutorialPiece={r:2,c:0,front:false};tutorialSelected=false;tutorialDone=true;hint.textContent='포획 성공! 상대 말이 보드에서 제거되는 게 기본 규칙이야. 튜토리얼 완료!';}
+ else {hint.textContent='아직은 그 칸으로 이동할 수 없어. 안내된 파란 말이나 초록색 칸을 눌러 봐.';}
+ drawTutorial();document.getElementById('tutorialFlip').disabled=!(tutorialStep===2&&tutorialSelected);document.getElementById('tutorialNext').disabled=!tutorialDone;
+}
+document.getElementById('tutorialFlip').addEventListener('click',()=>{if(tutorialStep!==2||!tutorialSelected)return;tutorialPiece.front=!tutorialPiece.front;tutorialSelected=false;tutorialDone=true;document.getElementById('tutorialHint').textContent='플립 성공! 앞면은 직선, 뒷면은 대각선으로 움직여.';drawTutorial();document.getElementById('tutorialFlip').disabled=true;document.getElementById('tutorialNext').disabled=false;});
+function resetTutorial(){tutorialStep=0;tutorialPiece={r:6,c:3,front:true};tutorialSelected=false;tutorialDone=false;tutorialUpdate();}
+function closeTutorial(){tutorialModal.style.display='none';}
+document.getElementById('openTutorial').addEventListener('click',()=>{resetTutorial();tutorialModal.style.display='flex';});
+document.getElementById('closeTutorial').addEventListener('click',closeTutorial);
+document.getElementById('tutorialReset').addEventListener('click',resetTutorial);
+document.getElementById('tutorialNext').addEventListener('click',()=>{if(!tutorialDone)return;if(tutorialStep===4){closeTutorial();return;}tutorialStep++;tutorialSelected=false;tutorialDone=false;tutorialUpdate();});
 document.getElementById('toggleRules').addEventListener('click',()=>{const content=document.getElementById('rulesContent'),button=document.getElementById('toggleRules');const opening=content.style.display==='none';content.style.display=opening?'block':'none';button.textContent=opening?(languageSelectEl.value==='en'?'Collapse':languageSelectEl.value==='ja'?'閉じる':'접기'):(languageSelectEl.value==='en'?'Expand':languageSelectEl.value==='ja'?'開く':'펴기');button.setAttribute('aria-expanded',String(opening));});
 document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);
 document.getElementById('adminApplyPenalty').addEventListener('click',adminApplyPenalty);

@@ -873,7 +873,7 @@ function applyDefaultSpecials(team){
 
 // 옆의 대전 모드 버튼을 선택했을 때만 특수말 편성 시작
 function startMatchWithModeSetup(mode){
-  resultRecorded=false;
+  resultRecorded=false;replayTimeline=[];replaySaved=false;
   if(mode==='pvp'){
     gameMode='pvp'; aiLevel=null;
   }else{
@@ -890,6 +890,7 @@ function startMatchWithModeSetup(mode){
   }
   turn='blue';selected=null;legal=[];gameOver=false;turnStartedAt=Date.now();
   logs=['대전 모드가 선택되어 특수말 편성을 진행합니다.'];
+  captureReplayStep('경기 시작');if(!currentUser)logGuestEvent('match_started',{mode:gameMode});else supabaseClient.rpc('record_flip_activity',{p_event:'match_started',p_details:{mode:gameMode}});
   mutualNonFlipActive=false;mutualNonFlipTurns=0;aiThinking=false;animating=false;
   teleportUsed = {blue:false, red:false};
   prophetUsed = {blue:false, red:false};
@@ -1710,6 +1711,11 @@ function checkFlipMateNotice(){
 
 function finishMove(){
   captureReplayStep();
+  const actionText=String(logs[logs.length-1]||'수 진행');
+  const actionKind=actionText.includes('잡았습니다')?'capture':actionText.includes('플립')?'flip':'move';
+  const auditDetails={mode:gameMode,action:actionText,team:turn};
+  if(currentUser)supabaseClient.rpc('record_flip_activity',{p_event:actionKind,p_details:auditDetails}).then(()=>{}).catch(()=>{});
+  else logGuestEvent(actionKind,auditDetails);
   let other=turn==='blue'?'red':'blue';
   if(count(other)===0){
     gameOver=true;

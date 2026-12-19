@@ -307,7 +307,7 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
    <button class="home-choice" data-home-mode="hard" data-i18n="hard">AI 대전 · 어려움</button>
    <button class="home-choice online" id="openOnline" data-i18n="online">온라인 대전</button>
   </div>
-  <div style="margin-top:12px"><button type="button" class="home-choice" id="openTutorial" style="background:#0f766e">튜토리얼 시작하기</button></div>
+  
  </section>
 <section id="rulesPage" class="home-panel" style="display:block;max-width:900px;margin:18px auto">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 data-i18n="rulesPageTitle" style="margin:0">FLIP 게임 룰</h2><button type="button" id="toggleRules" aria-expanded="true" data-i18n="rulesCollapse">접기</button></div>
@@ -461,32 +461,6 @@ button.skill-btn.active{background:#111827;color:#ffffff;border-color:#111827}
   </div>
  </div>
 </div>
-<!-- FLIP interactive tutorial -->
-<div id="tutorialModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.72);padding:16px;overflow:auto;align-items:center;justify-content:center">
- <div style="background:#fff;color:#172033;border-radius:18px;width:min(760px,100%);margin:auto;padding:20px;box-shadow:0 20px 60px #0005">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0">FLIP 아카데미</h2><button type="button" id="closeTutorial">닫기</button></div>
-  <div style="height:7px;background:#e2e8f0;border-radius:8px;margin:16px 0;overflow:hidden"><div id="tutorialProgress" style="height:100%;width:20%;background:#0f766e;transition:width .2s"></div></div>
-  <div id="tutorialStepTitle" style="font-weight:900;font-size:19px;margin-bottom:6px">1단계 · 말 선택하기</div>
-  <p id="tutorialText" style="line-height:1.6;color:#475569">파란색 앞면 말을 눌러 선택해 봐.</p>
-  <div id="tutorialBoard" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,440px);aspect-ratio:1;margin:16px auto;border:3px solid #334155;border-radius:8px;overflow:hidden"></div>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0"><button type="button" id="tutorialFlip" disabled>선택한 말 플립하기</button><button type="button" id="tutorialReset">처음부터</button></div>
-  <p id="tutorialHint" aria-live="polite" style="text-align:center;min-height:24px;color:#0f766e;font-weight:700">파란 말을 눌러 봐!</p>
-  <div id="tutorialSpecialPanel" style="display:none;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-top:12px;text-align:left">
-   <div style="font-weight:900;font-size:18px" id="tutorialSpecialName"></div>
-   <p id="tutorialSpecialDesc" style="line-height:1.6;color:#475569"></p>
-   <div id="tutorialSpecialHow" style="line-height:1.6;background:#f1f5f9;padding:10px;border-radius:8px"></div>
-   <button type="button" id="tutorialSpecialTry" style="margin-top:10px">체험 시작하기</button>
-   <p id="tutorialSpecialResult" aria-live="polite" style="font-weight:700;color:#0f766e;min-height:24px"></p>
-   <div id="tutorialPractice" style="display:none;margin-top:12px">
-    <p id="tutorialPracticeGuide" style="font-weight:700;color:#334155"></p>
-    <div id="tutorialPracticeBoard" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,330px);aspect-ratio:1;margin:10px auto;border:2px solid #64748b;border-radius:7px;overflow:hidden"></div>
-    <p id="tutorialPracticeStatus" aria-live="polite" style="text-align:center;color:#0f766e;font-weight:700"></p>
-   </div>
-  </div>
-  <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px"><span id="tutorialCounter" style="color:#64748b;font-size:13px">1 / 11</span><button type="button" id="tutorialNext" disabled>다음 단계</button></div>
- </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://zdupkeymnkktefzmqhyd.supabase.co';
@@ -1844,144 +1818,6 @@ function showPage(page){
 }
 document.querySelectorAll('.menu-btn').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 
-const tutorialModal=document.getElementById('tutorialModal');
-let tutorialStep=0,tutorialPiece={r:6,c:3,front:true},tutorialSelected=false,tutorialDone=false;
-const tutorialSteps=[
- {title:'1단계 · 말 선택하기',text:'파란색 앞면 말을 눌러 선택해 주세요.',hint:'파란 말을 눌러 주세요.'},
- {title:'2단계 · 앞면 말 이동하기',text:'앞면 말은 상·하·좌·우 직선 방향으로 최대 2칸 이동할 수 있습니다.',hint:'초록색 칸을 눌러 한 칸 이동해 주세요.'},
- {title:'3단계 · 플립하기',text:'플립은 말의 앞면과 뒷면을 바꾸는 행동입니다.',hint:'말을 선택하신 뒤 플립 버튼을 눌러 주세요.'},
- {title:'4단계 · 뒷면 말 이동하기',text:'뒷면 말은 대각선 방향으로 최대 2칸 이동할 수 있습니다.',hint:'대각선 초록색 칸으로 이동해 주세요.'},
- {title:'5단계 · 상대 말 포획하기',text:'상대 말이 이동 범위 안에 있으면 해당 칸으로 이동하여 포획할 수 있습니다.',hint:'빨간 말이 있는 칸을 눌러 포획해 주세요.'},
- {title:'6단계 · 수호자',special:'guardian'},
- {title:'7단계 · 올라운더',special:'allrounder'},
- {title:'8단계 · 지휘관',special:'commander'},
- {title:'9단계 · 차원술사',special:'teleporter'},
- {title:'10단계 · 예언자',special:'prophet'},
- {title:'11단계 · 광전사',special:'berserker'}
-];
-function drawTutorial(){
- const grid=document.getElementById('tutorialBoard');grid.innerHTML='';
- for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-  const b=document.createElement('button');b.type='button';b.style.cssText='aspect-ratio:1;border:0;display:flex;align-items:center;justify-content:center;padding:2px;background:'+((r+c)%2?'#cbd5e1':'#f1f5f9')+';cursor:pointer;';
-  const isBlue=r===tutorialPiece.r&&c===tutorialPiece.c,isRed=r===2&&c===0;
-  const target=(tutorialStep===1&&r===5&&c===3)||(tutorialStep===3&&r===4&&c===2)||(tutorialStep===4&&r===2&&c===0);
-  if(target)b.style.background='#86efac';
-  if(isBlue||isRed){const p=document.createElement('span');p.style.cssText='width:76%;height:76%;border-radius:50%;display:block;border:3px solid '+(isBlue?'#1d4ed8':'#991b1b')+';background:'+(isBlue?(tutorialPiece.front?'#2563eb':'#fff'):(tutorialStep===4?'#dc2626':'#dc2626'))+';box-shadow:'+(tutorialSelected&&isBlue?'0 0 0 4px #facc15':'0 2px 4px #0003')+';';b.appendChild(p);}
-  b.addEventListener('click',()=>tutorialCell(r,c));grid.appendChild(b);
- }
- document.getElementById('tutorialFlip').disabled=!(tutorialStep===2&&tutorialSelected);
-}
-function tutorialUpdate(){
- const step=tutorialSteps[tutorialStep],special=Boolean(step.special);
- document.getElementById('tutorialStepTitle').textContent=step.title;
- document.getElementById('tutorialText').textContent=special?'특수말의 능력을 직접 사용하면서 익혀 보세요.':step.text;
- document.getElementById('tutorialHint').textContent=step.hint||'';
- document.getElementById('tutorialCounter').textContent=(tutorialStep+1)+' / '+tutorialSteps.length;
- document.getElementById('tutorialProgress').style.width=((tutorialStep+1)/tutorialSteps.length*100)+'%';
- document.getElementById('tutorialNext').disabled=!tutorialDone;
- document.getElementById('tutorialNext').textContent=tutorialStep===tutorialSteps.length-1?'튜토리얼 완료':'다음 단계';
- document.getElementById('tutorialBoard').style.display=special?'none':'grid';
- const panel=document.getElementById('tutorialSpecialPanel');panel.style.display=special?'block':'none';
- if(special){
-  const data={
-   guardian:{name:'수호자',desc:'상대가 수호자를 직접 포획하려고 하면 첫 포획 1회를 막습니다. 방어막은 자동으로 발동하며 한 번 막으면 소모됩니다.',how:'사용 방법: 별도의 버튼을 누르실 필요가 없습니다. 수호자를 보드에 배치하면 상대의 첫 포획 시도가 자동으로 방어됩니다. 방어가 발동하면 공격한 말은 원래 칸으로 되돌아갑니다.',demo:'빨강 진영의 말이 수호자를 공격합니다. 수호자의 방어막이 발동하여 포획을 막고 소모됩니다.'},
-   allrounder:{name:'올라운더',desc:'앞면과 뒷면의 이동 방식은 기본 규칙과 같지만 이동 거리가 최대 3칸입니다.',how:'사용 방법: 올라운더를 선택합니다. 앞면이면 상·하·좌·우 직선으로 최대 3칸, 뒷면이면 대각선으로 최대 3칸 이동합니다. 중간에 다른 말이 있으면 통과할 수 없습니다.',demo:'올라운더를 선택하면 앞면은 직선 3칸, 뒷면은 대각선 3칸까지 이동 가능합니다.'},
-   commander:{name:'지휘관',desc:'지휘관을 중심으로 상·하·좌·우 및 대각선으로 인접한 8칸에 있는 아군 말의 이동 거리를 1칸 늘려 줍니다.',how:'사용 방법: 지휘관을 아군 말과 인접한 칸에 배치해 주세요. 효과를 받는 아군 말은 기본 2칸 대신 최대 3칸까지 이동할 수 있습니다. 지휘관 자신에게는 이 효과가 적용되지 않습니다.',demo:'지휘관과 인접한 아군 말의 이동 가능 거리가 1칸 늘어났습니다.'},
-   teleporter:{name:'차원술사',desc:'게임당 한 번, 이동 거리와 방향 제한을 무시하고 보드 위의 빈 칸으로 순간이동할 수 있습니다.',how:'사용 방법: 차원술사를 선택한 뒤 [차원술사 순간이동 (1회)] 버튼을 눌러 주세요. 보드에서 원하는 빈 칸을 선택하면 즉시 이동합니다. 이미 사용한 뒤에는 다시 사용할 수 없으며 상대 말이 있는 칸으로는 이동할 수 없습니다.',demo:'순간이동 모드를 활성화한 뒤 빈 칸을 선택하면 차원술사가 해당 위치로 이동합니다. 사용 횟수는 진영별 게임당 1회입니다.'},
-   prophet:{name:'예언자',desc:'게임당 한 번, 한 번의 행동으로 이동과 플립을 동시에 수행합니다. 이동한 뒤 말의 앞·뒷면이 바뀝니다.',how:'사용 방법: 예언자를 선택한 뒤 [예언자 이동+플립 (1회)] 버튼을 눌러 주세요. 이동 가능한 칸을 선택하면 해당 칸으로 이동하면서 자동으로 반대 면으로 전환됩니다. 포획 이동에도 적용되며 진영별 게임당 1회 사용할 수 있습니다.',demo:'예언자 이동+플립을 선택한 뒤 이동할 칸을 누르면 이동과 면 전환이 한 번에 처리됩니다.'},
-   berserker:{name:'광전사',desc:'광전사가 상대 말을 포획하면 자동으로 현재 면의 반대 면으로 전환됩니다.',how:'사용 방법: 별도 버튼은 없습니다. 광전사로 상대 말을 포획하면 자동 발동합니다. 앞면으로 포획했다면 뒷면으로, 뒷면으로 포획했다면 앞면으로 바뀝니다.',demo:'광전사가 적을 포획했습니다. 포획 직후 반대 면으로 자동 전환돼 다음 차례의 이동 방식도 바뀝니다.'}
-  }[step.special];
-  document.getElementById('tutorialSpecialName').textContent=data.name;
-  document.getElementById('tutorialSpecialDesc').textContent=data.desc;
-  document.getElementById('tutorialSpecialHow').textContent=data.how;
-  document.getElementById('tutorialSpecialResult').textContent='';
-  document.getElementById('tutorialSpecialTry').textContent='체험 시작하기';
-  document.getElementById('tutorialPractice').style.display='none';
-  document.getElementById('tutorialPracticeStatus').textContent='';
- }
- drawTutorial();
-}
-
-function tutorialCell(r,c){
- const hint=document.getElementById('tutorialHint');
- if(tutorialStep===0&&r===6&&c===3){tutorialSelected=true;tutorialDone=true;hint.textContent='잘하셨습니다! 이제 앞면 말의 이동을 배워 보겠습니다.';}
- else if(tutorialStep===1&&r===6&&c===3){tutorialSelected=true;hint.textContent='좋습니다. 이제 초록색 칸으로 이동해 주세요.';}
- else if(tutorialStep===1&&tutorialSelected&&r===5&&c===3){tutorialPiece={r:5,c:3,front:true};tutorialSelected=false;tutorialDone=true;hint.textContent='이동에 성공하셨습니다! 앞면 말은 직선으로 이동합니다.';}
- else if(tutorialStep===2&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='이제 아래의 플립 버튼을 눌러 주세요.';}
- else if(tutorialStep===3&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='대각선 초록색 칸으로 이동해 주세요.';}
- else if(tutorialStep===3&&tutorialSelected&&r===4&&c===2){tutorialPiece={r:4,c:2,front:false};tutorialSelected=false;tutorialDone=true;hint.textContent='정답입니다! 뒷면 말은 대각선으로 이동합니다.';}
- else if(tutorialStep===4&&r===tutorialPiece.r&&c===tutorialPiece.c){tutorialSelected=true;hint.textContent='빨간 말이 있는 칸을 눌러 포획해 주세요.';}
- else if(tutorialStep===4&&tutorialSelected&&r===2&&c===0){tutorialPiece={r:2,c:0,front:false};tutorialSelected=false;tutorialDone=true;hint.textContent='포획에 성공하셨습니다! 상대 말은 보드에서 제거됩니다. 기본 규칙을 모두 익히셨습니다!';}
- else {hint.textContent='해당 칸으로는 아직 이동할 수 없습니다. 안내된 파란 말이나 초록색 칸을 눌러 주세요.';}
- drawTutorial();document.getElementById('tutorialFlip').disabled=!(tutorialStep===2&&tutorialSelected);document.getElementById('tutorialNext').disabled=!tutorialDone;
-}
-document.getElementById('tutorialFlip').addEventListener('click',()=>{if(tutorialStep!==2||!tutorialSelected)return;tutorialPiece.front=!tutorialPiece.front;tutorialSelected=false;tutorialDone=true;document.getElementById('tutorialHint').textContent='플립에 성공하셨습니다! 앞면은 직선으로, 뒷면은 대각선으로 이동합니다.';drawTutorial();document.getElementById('tutorialFlip').disabled=true;document.getElementById('tutorialNext').disabled=false;});
-// 특수말별 실제 조작형 미니 실습 보드
-let practiceState=null;
-const practiceLayouts={
- guardian:{guide:'수호자 칸에 공격을 시도해 방어막이 자동으로 포획을 막는지 확인해 주세요.',blue:[2,2],red:[2,3],target:[2,2]},
- allrounder:{guide:'올라운더를 선택한 뒤 직선으로 3칸 떨어진 초록색 칸을 눌러 이동해 주세요.',blue:[2,0],red:[4,4],target:[2,3]},
- commander:{guide:'먼저 지휘관 옆에 있는 아군 말을 선택한 뒤 초록색으로 표시되는 칸으로 이동해 주세요. 지휘관 자신은 이동 보너스를 받지 않습니다.',blue:[1,3],ally:[2,3],red:[4,4],target:[2,0]},
- teleporter:{guide:'순간이동을 활성화한 뒤 원하는 빈 칸을 눌러 이동해 주세요.',blue:[2,2],red:[4,4],target:[0,4]},
- prophet:{guide:'예언자 이동+플립을 활성화한 뒤 이동할 빈 칸을 눌러 주세요. 이동과 면 전환이 함께 일어납니다.',blue:[2,2],red:[4,4],target:[0,4]},
- berserker:{guide:'광전사로 인접한 상대 말을 포획해 주세요. 포획 직후 반대 면으로 바뀝니다.',blue:[2,2],red:[2,3],target:[2,3]}
-};
-function startSpecialPractice(kind){
- const layout=practiceLayouts[kind];practiceState={kind,blue:[...layout.blue],red:layout.red?[...layout.red]:null,ally:layout.ally?[...layout.ally]:null,front:true,armed:['teleporter','prophet'].includes(kind),done:false};
- document.getElementById('tutorialPractice').style.display='block';
- document.getElementById('tutorialPracticeGuide').textContent=layout.guide;
- document.getElementById('tutorialPracticeStatus').textContent=kind==='teleporter'?'순간이동 사용 준비가 완료되었습니다.':kind==='prophet'?'이동+플립 사용 준비가 완료되었습니다.':'보드에서 파란 말을 조작해 주세요.';
- drawSpecialPractice();
-}
-function drawSpecialPractice(){
- const st=practiceState,grid=document.getElementById('tutorialPracticeBoard');if(!st)return;grid.innerHTML='';
- const same=(p,r,c)=>p&&p[0]===r&&p[1]===c;
- const legalTargets={guardian:[[2,3]],allrounder:[[2,1],[2,2],[2,3]],commander:st.allySelected?[[2,2],[2,1],[2,0]]:[],teleporter:[[0,4]],prophet:[[0,4]],berserker:[[2,3]]}[st.kind]||[];
- for(let r=0;r<5;r++)for(let c=0;c<5;c++){
-  const cell=document.createElement('button');cell.type='button';cell.style.cssText='border:1px solid #aeb8c5;display:grid;place-items:center;padding:2px;aspect-ratio:1;position:relative;background:'+((r+c)%2?'#dfe4ea':'#f5f7fa')+';cursor:pointer;min-width:0;';
-  if(legalTargets.some(([lr,lc])=>lr===r&&lc===c)){cell.style.background='#bbf7d0';cell.style.boxShadow='inset 0 0 0 2px #16a34a';}
-  const isBlue=same(st.blue,r,c),isAlly=same(st.ally,r,c),isRed=same(st.red,r,c);
-  if(isBlue||isAlly||isRed){
-   const piece=document.createElement('div');piece.className='piece '+(isRed?'red':'blue')+' '+((isBlue&&!st.front)?'back':'front')+((isBlue||isAlly)?' special':'');piece.style.width='76%';piece.style.height='76%';
-   if(isBlue){const ab=ABILITIES.find(x=>x.id===st.kind);if(ab?.svg)piece.innerHTML=ab.svg;}
-   if(isAlly){piece.style.boxShadow='0 0 0 3px #38bdf8';piece.title='지휘관의 이동 거리 증가 효과를 받는 아군 말';}
-   cell.appendChild(piece);
-  }
-  cell.addEventListener('click',()=>specialPracticeCell(r,c));grid.appendChild(cell);
- }
-}
-function finishSpecialPractice(){document.getElementById('tutorialSpecialResult').textContent='실습을 완료하셨습니다. 다음 단계로 진행해 주세요.';tutorialDone=true;document.getElementById('tutorialNext').disabled=false;}
-function specialPracticeCell(r,c){
- const st=practiceState;if(!st||st.done||st.animating)return;const same=p=>p&&p[0]===r&&p[1]===c;const status=document.getElementById('tutorialPracticeStatus');
- if(st.kind==='guardian'){
-  if(same(st.red)){
-   st.animating=true;const cells=[...document.getElementById('tutorialPracticeBoard').children],attacker=cells[r*5+c]?.querySelector('.piece'),guardian=cells[st.blue[0]*5+st.blue[1]]?.querySelector('.piece');
-   status.textContent='빨강 진영의 말이 수호자를 공격하고 있습니다!';if(guardian)guardian.classList.add('shield-hit');
-   if(attacker?.animate){const from=attacker.parentElement.getBoundingClientRect(),to=cells[st.blue[0]*5+st.blue[1]].getBoundingClientRect(),dx=to.left-from.left,dy=to.top-from.top;const anim=attacker.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(1.12)`,offset:.48},{transform:`translate(${dx*.58}px,${dy*.58}px) scale(.92)`,offset:.65},{transform:'translate(0,0) scale(1)'}],{duration:850,easing:'cubic-bezier(.2,.8,.2,1)'});anim.onfinish=()=>{if(guardian)guardian.classList.remove('shield-hit');st.animating=false;st.done=true;status.textContent='방어 성공! 빨강 말이 수호자에게 부딪힌 뒤 원래 칸으로 튕겨 돌아왔습니다. 방어막은 소모되었습니다.';finishSpecialPractice();};}
-   else{st.animating=false;st.done=true;finishSpecialPractice();}
-  }else status.textContent='초록색으로 표시된 빨강 말을 눌러 수호자 공격을 시도해 주세요.';
- }else if(st.kind==='allrounder'){
-  if(r===2&&c===3){st.blue=[r,c];status.textContent='성공하셨습니다! 올라운더가 앞면 상태로 직선 3칸 이동했습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 세 번째 칸을 눌러 주세요.';
- }else if(st.kind==='commander'){
-  if(same(st.ally)){st.allySelected=true;status.textContent='아군 말을 선택하셨습니다. 초록색으로 표시된 왼쪽 세 번째 칸으로 이동해 주세요.';}
-  else if(st.allySelected&&r===2&&c===0){st.ally=[r,c];status.textContent='성공하셨습니다! 지휘관과 인접한 아군 말이 이동 거리 +1 효과로 3칸 이동했습니다.';st.done=true;}
-  else status.textContent='먼저 지휘관 옆에 있는 하늘색 테두리의 아군 말을 선택해 주세요.';
- }else if(st.kind==='teleporter'){
-  if(r===0&&c===4){st.blue=[r,c];status.textContent='순간이동에 성공하셨습니다! 이동 거리와 방향 제한을 무시하고 빈 칸으로 이동했습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 위 빈 칸을 눌러 순간이동해 주세요.';
- }else if(st.kind==='prophet'){
-  if(r===0&&c===4){st.blue=[r,c];st.front=!st.front;status.textContent='성공하셨습니다! 예언자가 이동과 동시에 '+(st.front?'앞면':'뒷면')+'으로 전환되었습니다.';st.done=true;}else status.textContent='초록색으로 표시된 오른쪽 위 빈 칸을 눌러 이동과 플립을 실행해 주세요.';
- }else if(st.kind==='berserker'){
-  if(same(st.red)){st.red=null;st.front=!st.front;status.textContent='포획에 성공하셨습니다! 광전사가 자동으로 반대 면으로 전환되었습니다.';st.done=true;}else status.textContent='초록색으로 표시된 바로 오른쪽의 빨간 말을 눌러 포획해 주세요.';
- }
- drawSpecialPractice();if(st.done)finishSpecialPractice();
-}
-document.getElementById('tutorialSpecialTry').addEventListener('click',()=>{const step=tutorialSteps[tutorialStep];if(step?.special)startSpecialPractice(step.special);});
-function resetTutorial(){tutorialStep=0;tutorialPiece={r:6,c:3,front:true};tutorialSelected=false;tutorialDone=false;tutorialUpdate();}
-function closeTutorial(){tutorialModal.style.display='none';}
-document.getElementById('openTutorial').addEventListener('click',()=>{resetTutorial();tutorialModal.style.display='flex';});
-document.getElementById('closeTutorial').addEventListener('click',closeTutorial);
-document.getElementById('tutorialReset').addEventListener('click',resetTutorial);
-document.getElementById('tutorialNext').addEventListener('click',()=>{if(!tutorialDone)return;if(tutorialStep===tutorialSteps.length-1){closeTutorial();return;}tutorialStep++;tutorialSelected=false;tutorialDone=false;tutorialUpdate();});
 document.getElementById('toggleRules').addEventListener('click',()=>{const content=document.getElementById('rulesContent'),button=document.getElementById('toggleRules');const opening=content.style.display==='none';content.style.display=opening?'block':'none';button.textContent=opening?(languageSelectEl.value==='en'?'Collapse':languageSelectEl.value==='ja'?'閉じる':'접기'):(languageSelectEl.value==='en'?'Expand':languageSelectEl.value==='ja'?'開く':'펴기');button.setAttribute('aria-expanded',String(opening));});
 document.getElementById('adminRefreshBtn').addEventListener('click',loadAdminDashboard);
 document.getElementById('adminApplyPenalty').addEventListener('click',adminApplyPenalty);
